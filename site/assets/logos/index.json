@@ -1,0 +1,72 @@
+[
+  {
+    "id": "92f39084-f5e3-408e-93dd-6300c1680001",
+    "name": "Asmodeus",
+    "sort_name": "",
+    "variant": "",
+    "credit": "",
+    "credit_url": "",
+    "notes": "",
+    "original_name": "Asmodeus_Logo.png",
+    "mime_type": "image/png",
+    "created_at": "2026-12-06T00:00:00Z",
+    "asset": "./assets/logos/asmodeus.png",
+    "thumbnail": "./assets/logos/asmodeus.webp"
+  },
+  {
+    "id": "92f39084-f5e3-408e-93dd-6300c1680002",
+    "name": "Belasco",
+    "sort_name": "",
+    "variant": "",
+    "credit": "",
+    "credit_url": "",
+    "notes": "",
+    "original_name": "Belasco_Logo.png",
+    "mime_type": "image/png",
+    "created_at": "2026-12-06T00:00:00Z",
+    "asset": "./assets/logos/belasco.png",
+    "thumbnail": "./assets/logos/belasco.webp"
+  },
+  {
+    "id": "92f39084-f5e3-408e-93dd-6300c1680003",
+    "name": "Lucifer",
+    "sort_name": "",
+    "variant": "",
+    "credit": "",
+    "credit_url": "",
+    "notes": "",
+    "original_name": "Lucifer_Logo.png",
+    "mime_type": "image/png",
+    "created_at": "2026-12-06T00:00:00Z",
+    "asset": "./assets/logos/lucifer.png",
+    "thumbnail": "./assets/logos/lucifer.webp"
+  },
+  {
+    "id": "92f39084-f5e3-408e-93dd-6300c1680004",
+    "name": "Noble Kale",
+    "sort_name": "",
+    "variant": "",
+    "credit": "",
+    "credit_url": "",
+    "notes": "",
+    "original_name": "Noble_Kale_Logo.png",
+    "mime_type": "image/png",
+    "created_at": "2026-12-06T00:00:00Z",
+    "asset": "./assets/logos/noble-kale.png",
+    "thumbnail": "./assets/logos/noble-kale.webp"
+  },
+  {
+    "id": "92f39084-f5e3-408e-93dd-6300c1680005",
+    "name": "Umar",
+    "sort_name": "",
+    "variant": "",
+    "credit": "",
+    "credit_url": "",
+    "notes": "",
+    "original_name": "Umar_Logo.png",
+    "mime_type": "image/png",
+    "created_at": "2026-12-06T00:00:00Z",
+    "asset": "./assets/logos/umar.png",
+    "thumbnail": "./assets/logos/umar.webp"
+  }
+]

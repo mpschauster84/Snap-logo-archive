@@ -4,6 +4,10 @@ A public, searchable logo gallery with an owner upload page. Netlify hosts the g
 
 ## Launch
 
+[Launch on Netlify](https://app.netlify.com/start/deploy?repository=https://github.com/mpschauster84/Snap-logo-archive)
+
+Choose your site name and owner password when prompted. Netlify installs the code and prepares storage automatically.
+
 The code is ready for a GitHub repository. Connect the repository to Netlify and choose the Free plan. Netlify reads the included settings automatically.
 
 Set the owner password as ADMIN_PASSWORD in Netlify, then deploy. Use a password of at least 12 characters. With a prepared Deploy to Netlify link, you will be asked for the password during setup.

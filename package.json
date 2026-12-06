@@ -1,0 +1,9 @@
+{
+  "name": "snap-logo-archive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "build": "node --check netlify/functions/archive.mjs && node --check site/data.js && node --check site/admin.js && node --check site/gallery.js" },
+  "dependencies": { "@netlify/blobs": "11.1.12" }
+}

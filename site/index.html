@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="A searchable archive of custom character logos and wordmarks.">
+  <title>Logo Archive</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./data.js" defer></script>
+  <script src="./gallery.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="./"><img src="./assets/mark.svg" alt="" width="34" height="34"><span>LOGO ARCHIVE</span></a>
+      <a class="top-link" href="./admin.html">Manage archive <span class="link-arrow" aria-hidden="true"></span></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <div class="intro-type"><h1 id="title">Logo<br>Archive<span>.</span></h1><p>Custom character logos, wordmarks and variants.</p></div>
+      <svg class="hero-mark" viewBox="0 0 275 220" aria-hidden="true"><path d="M149 4H270L147 214H26L149 4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M105 4h121L103 214H-18L105 4Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M211 53h35v35m-35-35 35 35" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="98" cy="130" r="43" fill="#c92d21"/><path d="M77 130h42m-21-21v42" stroke="#f5f1e8" stroke-width="2"/></svg>
+    </section>
+    <section class="collection" aria-label="Logo collection">
+      <div class="toolbar">
+        <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.5 15.5 4 4"/></svg><input id="query" type="search" placeholder="Search a logo, variant, or credit" aria-label="Search the archive"></label>
+        <label class="sort"><span>Sort</span><select id="order" aria-label="Sort logos"><option value="az">Name A–Z</option><option value="za">Name Z–A</option><option value="new">Newest first</option></select></label>
+      </div>
+      <nav class="alphabet" aria-label="Filter by first letter" id="alphabet"></nav>
+      <div class="results"><p id="count" aria-live="polite">Loading logos…</p><button class="text-button" type="button" id="clear" hidden>Clear filters</button></div>
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty" hidden></div>
+      <noscript>Enable JavaScript to browse the archive.</noscript>
+    </section>
+  </main>
+  <footer class="foot"><div class="wrap foot-inner"><a class="brand" href="./">LOGO ARCHIVE</a><span>Fan-made collection</span></div></footer>
+  <dialog id="details" aria-labelledby="logo-title">
+    <form method="dialog" class="dialog-header"><button type="submit" class="close" aria-label="Close logo details">×</button></form>
+    <div id="detail-image" class="image-well detail-well"></div>
+    <div class="detail-body">
+      <p id="logo-variant" class="variant" hidden></p>
+      <h2 id="logo-title"></h2>
+      <p id="logo-credit" hidden></p>
+      <p id="logo-notes" class="notes" hidden></p>
+      <div class="actions"><a class="button primary" id="download" download>Download logo <span class="download-arrow" aria-hidden="true"></span></a><button class="button" id="copy" type="button">Copy link</button></div>
+      <p class="feedback" id="copy-status" role="status"></p>
+    </div>
+  </dialog>
+</body>
+</html>
