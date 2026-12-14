@@ -1,35 +1,19 @@
-# Snap Logo Archive
+# Snap Card Showcase
 
-A public, searchable logo gallery with an owner upload page. Netlify hosts the gallery, images, and metadata together.
+A dark, responsive gallery for custom card art, transparent PNGs, card text, variants, and creator credits. The public gallery is open to visitors. The creator studio at `/admin.html` uses a separate owner password and does not expose upload actions to public visitors.
 
-## Launch
+## Deploy on Netlify
 
-[Launch on Netlify](https://app.netlify.com/start/deploy?repository=https://github.com/mpschauster84/Snap-logo-archive)
+Connect this repository to Netlify and keep the included build settings. Set `ADMIN_PASSWORD` in the site's environment variables to a private password of at least 12 characters before publishing. Do not add that password to source control or send it in chat. The password is stored by Netlify and is checked by a server-side function.
 
-Choose your site name and owner password when prompted. Netlify installs the code and prepares storage automatically.
+After publishing, open `/admin.html` and sign in with that password. Upload PNG, JPG, WebP, GIF, or AVIF files directly. A batch upload can set the same creator and collection for each card; edit any card afterward to add ability text, cost, Power, and creator credits. The public gallery starts with a designed landing page and an empty state until the first cards are uploaded.
 
-The code is ready for a GitHub repository. Connect the repository to Netlify and choose the Free plan. Netlify reads the included settings automatically.
+Images and catalog metadata are stored in Netlify Blobs, so they persist through site-code deployments. Uploads support files up to 12 MB each. Transparent PNGs are preserved; the site creates a smaller WebP preview for browsing and keeps the original file available for download.
 
-Set the owner password as ADMIN_PASSWORD in Netlify, then deploy. Use a password of at least 12 characters. With a prepared Deploy to Netlify link, you will be asked for the password during setup.
+## Contents
 
-The public homepage is your sharing link. Open Manage archive to sign in and upload.
+- `site/`: public card gallery and private creator studio.
+- `netlify/functions/archive.mjs`: owner sign-in, card metadata, image uploads, edits, deletion, and public media delivery.
+- `site/assets/cards/`: optional starter-card metadata.
 
-## Everyday use
-
-- Select several logos in Upload a batch, then publish. Names come from filenames.
-- Add logos individually to enter a variant, credit, source link, notes, or an alphabetical override while uploading.
-- Edit details from Published logos.
-- Visitors can scroll, search, filter by letter, and download original files.
-- Five optional starter logos are included. Use Import starter logos to publish them.
-
-PNG, JPG, WebP, GIF, and AVIF files up to 12 MB are supported. Small WebP previews are created for browsing. Original uploads are preserved.
-
-## Free plan capacity
-
-Netlify Free has a monthly usage allowance. A busy gallery with many downloads can reach that allowance and pause until the next billing period. The site does not require a custom domain.
-
-Uploads and metadata persist across code deployments in the Netlify Blobs store named snap-logo-archive. Keep your hosting account and source code. Never put the owner password in the source files or public repository.
-
-## Validation
-
-Run npm ci and npm run build to install the pinned dependency and check the JavaScript. Live uploads also require deployment to Netlify, or Netlify Dev for local testing.
+This is a fan-made project and is not affiliated with Marvel or Second Dinner.

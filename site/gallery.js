@@ -1,16 +1,14 @@
 (() => {
   "use strict";
-
   const $ = id => document.getElementById(id);
   const dialog = $("details");
   const query = $("query");
+  const collectionFilter = $("collection-filter");
+  const creatorFilter = $("creator-filter");
   const order = $("order");
   const grid = $("grid");
   const empty = $("empty");
-  const alphabet = $("alphabet");
-  const clear = $("clear");
   let rows = [];
-  let letter = "";
 
   function element(tag, className, content) {
     const el = document.createElement(tag);
@@ -18,125 +16,138 @@
     if (content) el.textContent = content;
     return el;
   }
-
-  function logoImage(item, thumbnail) {
+  function cardImage(item, thumbnail) {
     const image = element("img");
     image.src = archive.imageUrl(item, thumbnail);
-    image.alt = thumbnail ? "" : item.name + " logo";
+    image.alt = thumbnail ? "" : item.name + " custom card";
     image.decoding = "async";
     if (thumbnail) image.loading = "lazy";
     return image;
   }
-
-  function makeCard(item) {
-    const card = element("button", "card");
+  function makeCard(item, index) {
+    const card = element("button", "card" + (index < 4 ? " card-featured" : ""));
     card.type = "button";
-    const image = element("span", "image-well");
-    image.append(logoImage(item, true));
+    card.setAttribute("aria-label", "View " + item.name + (item.variant ? " — " + item.variant : ""));
+    const image = element("span", "image-well card-image");
+    image.append(cardImage(item, true));
+    if (item.cost || item.power) {
+      const stats = element("span", "card-stats", [item.cost && item.cost + " COST", item.power && item.power + " POWER"].filter(Boolean).join("  ·  "));
+      image.append(stats);
+    }
     const caption = element("span", "card-caption");
-    const descriptions = element("span");
+    const descriptions = element("span", "card-description");
     descriptions.append(element("span", "card-name", item.name));
-    const meta = [item.variant, item.credit ? "by " + item.credit : ""].filter(Boolean).join(" · ");
+    const meta = [item.variant, item.collection].filter(Boolean).join(" · ");
     if (meta) descriptions.append(element("span", "card-meta", meta));
-    const arrow = element("span", "card-arrow");
+    if (item.creator) descriptions.append(element("span", "card-creator", "BY " + item.creator));
+    const arrow = element("span", "card-arrow", "↗");
     arrow.setAttribute("aria-hidden", "true");
     caption.append(descriptions, arrow);
     card.append(image, caption);
     card.addEventListener("click", () => {
-      history.replaceState(null, "", "#logo-" + item.id);
+      history.replaceState(null, "", "#card-" + item.id);
       openDetails(item);
     });
     return card;
   }
-
-  function render() {
-    const matches = archive.arrange(rows, query.value, letter, order.value);
-    const filtered = Boolean(letter || query.value.trim());
-    $("count").textContent = matches.length + (matches.length === 1 ? " logo" : " logos");
-    clear.hidden = !filtered;
-    empty.hidden = Boolean(matches.length);
-    empty.textContent = filtered ? "No logos match this search." : "The archive is empty.";
-    grid.replaceChildren(...matches.map(makeCard));
-    for (const button of alphabet.children) {
-      button.setAttribute("aria-pressed", String(button.dataset.letter === letter));
-    }
+  function addOptions(select, values, placeholder) {
+    select.replaceChildren(new Option(placeholder, ""));
+    for (const value of values) select.add(new Option(value, value));
   }
-
+  function fillFilters() {
+    addOptions(collectionFilter, [...new Set(rows.map(item => item.collection).filter(Boolean))].sort(), "All collections");
+    addOptions(creatorFilter, [...new Set(rows.map(item => item.creator).filter(Boolean))].sort(), "Everyone");
+  }
+  function render() {
+    const matches = archive.arrange(rows, query.value, collectionFilter.value, creatorFilter.value, order.value);
+    const filtered = Boolean(query.value.trim() || collectionFilter.value || creatorFilter.value);
+    $("count").textContent = matches.length + (matches.length === 1 ? " card" : " cards");
+    $("hero-count").textContent = String(rows.length).padStart(2, "0") + " DESIGNS IN THE ARCHIVE";
+    $("clear").hidden = !filtered;
+    empty.hidden = Boolean(matches.length);
+    empty.textContent = filtered ? "No cards match those filters. Try another search." : "The gallery is ready for its first upload.";
+    grid.replaceChildren(...matches.map(makeCard));
+  }
   function showOptional(id, content) {
     const el = $(id);
     el.textContent = content;
     el.hidden = !content;
   }
-
   function openDetails(item) {
-    $("logo-title").textContent = item.name;
-    showOptional("logo-variant", item.variant);
-    showOptional("logo-notes", item.notes);
-    $("detail-image").replaceChildren(logoImage(item, false));
-    const credit = $("logo-credit");
-    const creditUrl = archive.safeLink(item.credit_url);
-    credit.replaceChildren();
-    credit.hidden = !(item.credit || creditUrl);
-    if (creditUrl) {
-      const link = element("a", "", item.credit || "Source");
-      link.href = creditUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      credit.append("Credit: ", link);
-    } else if (item.credit) {
-      credit.textContent = "Credit: " + item.credit;
+    $("detail-title").textContent = item.name;
+    const kicker = [item.character, item.variant].filter(Boolean).join(" · ");
+    showOptional("detail-kicker", kicker);
+    showOptional("detail-stats", item.cost || item.power ? [item.cost && item.cost + " COST", item.power && item.power + " POWER"].filter(Boolean).join("  /  ") : "");
+    showOptional("detail-ability", item.ability);
+    showOptional("detail-notes", item.notes);
+    const well = $("detail-image");
+    well.replaceChildren(cardImage(item, false));
+    const meta = $("detail-meta");
+    meta.replaceChildren();
+    const parts = [];
+    if (item.collection) parts.push(element("span", "meta-chip", item.collection));
+    if (item.creator) {
+      const link = archive.safeLink(item.creator_url);
+      if (link) {
+        const anchor = element("a", "meta-chip creator-link", item.creator);
+        anchor.href = link;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        parts.push(anchor);
+      } else parts.push(element("span", "meta-chip", "Created by " + item.creator));
     }
-
+    meta.append(...parts);
+    meta.hidden = !parts.length;
     const download = $("download");
     download.href = archive.downloadUrl(item);
-    download.download = item.original_name;
+    download.download = item.original_name || item.name + ".png";
     $("copy-status").textContent = "";
     if (!dialog.open) dialog.showModal();
   }
-
   function syncDetails() {
-    const id = location.hash.startsWith("#logo-") ? location.hash.slice(6) : "";
+    const id = location.hash.startsWith("#card-") ? location.hash.slice(6) : "";
     const item = rows.find(record => record.id === id);
     if (item) openDetails(item);
     else if (dialog.open) dialog.close();
   }
 
-  for (const value of ["", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "#"]) {
-    const button = element("button", "", value || "All");
-    button.type = "button";
-    button.dataset.letter = value;
-    button.setAttribute("aria-label", value === "#" ? "Numbers and symbols" : value || "All letters");
-    button.addEventListener("click", () => { letter = value; render(); });
-    alphabet.append(button);
-  }
-  clear.addEventListener("click", () => {
-    letter = "";
+  $("clear").addEventListener("click", () => {
     query.value = "";
+    collectionFilter.value = "";
+    creatorFilter.value = "";
     render();
     query.focus();
   });
   query.addEventListener("input", render);
+  collectionFilter.addEventListener("change", render);
+  creatorFilter.addEventListener("change", render);
   order.addEventListener("change", render);
   window.addEventListener("hashchange", syncDetails);
   dialog.addEventListener("close", () => {
-    if (location.hash.startsWith("#logo-")) history.replaceState(null, "", location.pathname + location.search);
+    if (location.hash.startsWith("#card-")) history.replaceState(null, "", location.pathname + location.search);
   });
   $("copy").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(location.href);
-      $("copy-status").textContent = "Link copied.";
-    } catch {
-      $("copy-status").textContent = "Copy the link from your browser’s address bar.";
-    }
+      $("copy-status").textContent = "Card link copied.";
+    } catch { $("copy-status").textContent = "Copy the link from your browser’s address bar."; }
   });
 
-  archive.list().then(result => {
-    rows = result;
+  Promise.all([archive.list(), archive.readStarters()]).then(([live, starters]) => {
+    rows = archive.mergeCards(live, starters);
+    fillFilters();
     render();
     syncDetails();
   }).catch(() => {
-    $("count").textContent = "Archive unavailable";
-    empty.hidden = false;
-    empty.textContent = "The logos couldn’t load. Reload the page to try again.";
+    archive.readStarters().then(starters => {
+      rows = starters;
+      fillFilters();
+      render();
+      syncDetails();
+    }).catch(() => {
+      $("count").textContent = "Gallery unavailable";
+      empty.hidden = false;
+      empty.textContent = "The cards couldn’t load. Reload the page to try again.";
+    });
   });
 })();

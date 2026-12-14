@@ -4,55 +4,65 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta name="color-scheme" content="light">
-  <title>Manage Archive | Logo Archive</title>
+  <meta name="color-scheme" content="dark">
+  <title>Creator Studio | Snap Card Showcase</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script src="./data.js" defer></script>
   <script src="./admin.js" defer></script>
 </head>
 <body>
-  <header class="top"><div class="wrap top-inner"><a class="brand" href="./"><img src="./assets/mark.svg" alt="" width="34" height="34"><span>LOGO ARCHIVE</span></a><a class="top-link" href="./">View gallery <span class="link-arrow" aria-hidden="true"></span></a></div></header>
+  <header class="top"><div class="wrap top-inner"><a class="brand" href="./"><img src="./assets/mark.svg" alt="" width="34" height="34"><span>SNAP CARD SHOWCASE</span></a><a class="top-link" href="./">View public gallery <span aria-hidden="true">↗</span></a></div></header>
   <main class="wrap dashboard">
-    <div class="admin-intro"><h1>Manage archive<span>.</span></h1><button class="button" type="button" id="sign-out" hidden>Sign out</button></div>
-    <div id="local-note" class="notice" hidden>Preview mode. Changes are saved in this browser only. </div>
+    <div class="admin-intro"><h1>Creator studio<span>.</span></h1><button class="button" type="button" id="sign-out" hidden>Sign out</button></div>
+    <div id="local-note" class="notice" hidden>Preview mode. Changes are saved only in this browser.</div>
     <p id="admin-status" class="feedback status-bar" aria-live="polite"></p>
     <form id="login" class="panel login" hidden>
-      <h2>Owner sign-in</h2>
+      <p class="eyebrow">OWNER ACCESS</p>
+      <h2>Sign in to manage cards</h2>
+      <p class="section-note">Only the owner password can publish, edit, or remove cards. The public gallery stays open to everyone.</p>
       <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-      <button class="button primary">Sign in</button>
+      <button class="button primary" type="submit">Sign in</button>
     </form>
     <div class="admin-layout" id="dashboard" hidden>
       <form id="bulk-form" class="panel bulk-panel">
         <h2>Upload a batch</h2>
-        <p>Select several logos. Display names come from the filenames. You can edit each logo after uploading.</p>
-        <label>Logo images<input id="bulk-files" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif" required></label>
-        <label>Credit for this batch <span class="optional">(optional)</span><input id="bulk-credit" maxlength="150" placeholder="Artist or source"></label>
-        <button class="button primary" id="bulk-submit">Upload selected logos</button>
+        <p>Choose multiple card images. Names come from filenames; add a shared collection or creator, then edit individual details below.</p>
+        <label class="file-zone">Card images<input id="bulk-files" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif" required><small>PNG, JPG, WebP, GIF, or AVIF up to 12 MB each. Transparent PNGs keep their transparency.</small></label>
+        <div class="fields">
+          <label>Collection <span class="optional">(optional)</span><input id="bulk-collection" maxlength="100" placeholder="e.g. X-Men: Reimagined"></label>
+          <label>Creator <span class="optional">(optional)</span><input id="bulk-creator" maxlength="150" placeholder="Name shown on the gallery"></label>
+        </div>
+        <button class="button primary" id="bulk-submit" type="submit">Upload selected cards</button>
         <p id="bulk-status" role="status" aria-live="polite"></p>
       </form>
       <form id="editor" class="panel">
-        <h2 id="form-title" tabindex="-1">Add a logo</h2>
-        <label class="file-zone">Logo image<input id="file" name="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" required><small id="file-hint">PNG, JPG, WebP, GIF, or AVIF up to 12 MB.</small></label>
+        <h2 id="form-title" tabindex="-1">Add a card</h2>
+        <label class="file-zone">Card image<input id="file" name="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" required><small id="file-hint">PNG, JPG, WebP, GIF, or AVIF up to 12 MB.</small></label>
         <div id="file-preview" class="image-well file-preview" hidden></div>
-        <label>Display name<input name="name" maxlength="100" placeholder="e.g. Emperor Vulcan" required></label>
-        <label>File alphabetically under <span class="optional">(optional)</span><input name="sort_name" maxlength="100" placeholder="e.g. Vulcan"><small>Overrides the name used for A–Z sorting and letter filters.</small></label>
-        <label>Variant <span class="optional">(optional)</span><input name="variant" maxlength="100" placeholder="e.g. Imperial crest"></label>
-        <div class="fields"><label>Credit <span class="optional">(optional)</span><input name="credit" maxlength="150" placeholder="Artist or source"></label><label>Credit link <span class="optional">(optional)</span><input name="credit_url" type="url" maxlength="2048" placeholder="https://"></label></div>
-        <label>Notes <span class="optional">(optional)</span><textarea name="notes" maxlength="1500" rows="3"></textarea></label>
-        <div class="actions"><button class="button primary" id="save">Publish logo</button><button class="button" type="button" id="cancel" hidden>Cancel edit</button></div>
+        <label>Card title<input name="name" maxlength="100" placeholder="e.g. Vampire Jubilee" required></label>
+        <div class="fields">
+          <label>Character <span class="optional">(optional)</span><input name="character" maxlength="100" placeholder="e.g. Jubilee"></label>
+          <label>Collection <span class="optional">(optional)</span><input name="collection" maxlength="100" placeholder="e.g. X-Men: Reimagined"></label>
+          <label>Variant <span class="optional">(optional)</span><input name="variant" maxlength="100" placeholder="e.g. Moonlight"></label>
+          <label>Creator <span class="optional">(optional)</span><input name="creator" maxlength="150" placeholder="Name to credit"></label>
+          <label>Creator link <span class="optional">(optional)</span><input name="creator_url" type="url" maxlength="2048" placeholder="https://"></label>
+          <label>Cost <span class="optional">(optional)</span><input name="cost" maxlength="8" placeholder="e.g. 4"></label>
+          <label>Power <span class="optional">(optional)</span><input name="power" maxlength="8" placeholder="e.g. 5"></label>
+        </div>
+        <label>Ability text <span class="optional">(optional)</span><textarea name="ability" maxlength="1500" rows="3" placeholder="Card text shown in the detail view"></textarea></label>
+        <label>Notes <span class="optional">(optional)</span><textarea name="notes" maxlength="1500" rows="3" placeholder="Design notes or variant details"></textarea></label>
+        <div class="actions"><button class="button primary" id="save" type="submit">Publish card</button><button class="button" type="button" id="cancel" hidden>Cancel edit</button></div>
       </form>
       <section class="panel admin-library">
-        <h2>Published logos</h2>
-        <p id="starter-note" hidden>Add the available sample logos to this archive. You can edit or remove them after import.</p>
-        <button class="button" type="button" id="import" hidden>Import starter logos</button>
-        <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.5 15.5 4 4"/></svg><input id="admin-query" type="search" placeholder="Find a published logo" aria-label="Find a published logo"></label>
+        <h2>Published cards</h2>
+        <p id="starter-note" hidden>Add the starter cards to the online gallery. They can be edited or removed like any other card.</p>
+        <button class="button" type="button" id="import" hidden>Publish starter cards</button>
+        <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.5 15.5 4 4"/></svg><input id="admin-query" type="search" placeholder="Find a published card" aria-label="Find a published card"></label>
         <div id="admin-list"></div>
       </section>
     </div>
   </main>
-  <dialog id="confirm" aria-labelledby="remove-title">
-    <div class="detail-body"><h2 id="remove-title">Remove logo?</h2><p id="remove-text"></p><form method="dialog" class="actions"><button class="button" value="cancel" autofocus>Cancel</button><button class="button primary" value="remove">Remove logo</button></form></div>
-  </dialog>
+  <dialog id="confirm" aria-labelledby="remove-title"><div class="detail-body"><h2 id="remove-title">Remove card?</h2><p id="remove-text"></p><form method="dialog" class="actions"><button class="button" value="cancel" autofocus>Cancel</button><button class="button primary" value="remove">Remove card</button></form></div></dialog>
 </body>
 </html>

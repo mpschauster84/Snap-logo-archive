@@ -1,6 +1,5 @@
 (() => {
   "use strict";
-
   const $ = id => document.getElementById(id);
   const login = $("login");
   const dashboard = $("dashboard");
@@ -9,9 +8,9 @@
   const preview = $("file-preview");
   const status = $("admin-status");
   const confirm = $("confirm");
-  const fields = ["name", "sort_name", "variant", "credit", "credit_url", "notes"];
-  let logos = [];
-  let starterLogos = [];
+  const fields = ["name", "character", "collection", "variant", "creator", "creator_url", "cost", "power", "ability", "notes"];
+  let cards = [];
+  let starterCards = [];
   let current = null;
   let draftId;
   let pendingRemoval = null;
@@ -23,32 +22,29 @@
     status.textContent = message;
     status.dataset.error = String(error);
   }
-
   function showPreview(src) {
     preview.replaceChildren();
     preview.hidden = !src;
     if (!src) return;
     const image = new Image();
     image.src = src;
-    image.alt = "Logo preview";
+    image.alt = "Card image preview";
     preview.append(image);
   }
-
   function updateEditor(item = null) {
     current = item;
     draftId = undefined;
     editor.reset();
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = undefined;
-    $("form-title").textContent = item ? "Edit logo" : "Add a logo";
-    $("save").textContent = item ? "Save changes" : archive.online ? "Publish logo" : "Save to preview";
+    $("form-title").textContent = item ? "Edit card" : "Add a card";
+    $("save").textContent = item ? "Save changes" : archive.online ? "Publish card" : "Save to preview";
     $("cancel").hidden = !item;
     file.required = !item;
     $("file-hint").textContent = item ? "Choose a file to replace the current image." : "PNG, JPG, WebP, GIF, or AVIF up to 12 MB.";
     for (const field of fields) editor.elements.namedItem(field).value = item?.[field] || "";
     showPreview(item ? archive.imageUrl(item, true) : "");
   }
-
   function action(text, label, listener) {
     const button = document.createElement("button");
     button.type = "button";
@@ -58,14 +54,13 @@
     button.addEventListener("click", listener);
     return button;
   }
-
   function renderList() {
     const list = $("admin-list");
-    const items = archive.arrange(logos, $("admin-query").value);
+    const items = archive.arrange(cards, $("admin-query").value);
     list.replaceChildren();
     if (!items.length) {
       const message = document.createElement("p");
-      message.textContent = logos.length ? "No matching logos." : "No logos yet.";
+      message.textContent = cards.length ? "No matching cards." : "No cards published yet.";
       list.append(message);
       return;
     }
@@ -83,43 +78,37 @@
       name.className = "admin-name";
       name.textContent = item.variant ? item.name + " · " + item.variant : item.name;
       row.append(thumb, name,
-        action("Edit", "Edit " + name.textContent, () => {
-          updateEditor(item);
-          $("form-title").focus();
-        }),
+        action("Edit", "Edit " + name.textContent, () => { updateEditor(item); $("form-title").focus(); }),
         action("Remove", "Remove " + name.textContent, () => {
           pendingRemoval = item;
-          $("remove-text").textContent = "Remove “" + name.textContent + "” from the archive?";
+          $("remove-text").textContent = "Remove “" + name.textContent + "” from the public gallery?";
           confirm.returnValue = "cancel";
           confirm.showModal();
         }));
       list.append(row);
     }
   }
-
-  async function loadLogos() {
+  async function loadCards() {
     const next = await archive.list();
-    // An object URL may still be displayed in the editor during another logo's removal.
-    if (!current) archive.clearImageUrls();
-    logos = next;
-    const added = new Set(logos.map(item => item.id));
-    $("import").hidden = $("starter-note").hidden = !starterLogos.some(item => !added.has(item.id));
+    if (!current) archive.clearImageUrls?.();
+    cards = next;
+    const added = new Set(cards.map(item => item.id));
+    const hasStarters = starterCards.some(item => !added.has(item.id));
+    $("import").hidden = $("starter-note").hidden = !hasStarters;
     renderList();
   }
-
   async function showDashboard() {
     if (archive.online && !await archive.isOwner()) {
       await archive.endSession().catch(() => {});
-      throw new Error("This account does not have owner access.");
+      throw new Error("This session does not have owner access.");
     }
-    if (archive.online) starterLogos = await archive.readStarters().catch(() => []);
-    await loadLogos();
+    if (archive.online) starterCards = await archive.readStarters().catch(() => []);
+    await loadCards();
     updateEditor();
     login.hidden = true;
     dashboard.hidden = false;
     $("sign-out").hidden = !archive.online;
   }
-
   function showLogin() {
     updateEditor();
     login.reset();
@@ -127,19 +116,14 @@
     dashboard.hidden = true;
     $("sign-out").hidden = true;
   }
-
   async function mutate(work) {
     dashboard.inert = true;
     $("sign-out").disabled = true;
     showStatus("Saving…");
     try {
       const message = await work();
-      try {
-        await loadLogos();
-        showStatus(message);
-      } catch {
-        showStatus(message + " Reload the page to refresh the list.", true);
-      }
+      try { await loadCards(); showStatus(message); }
+      catch { showStatus(message + " Reload the page to refresh the list.", true); }
     } catch (error) {
       if (archive.online && !archive.hasSession()) showLogin();
       showStatus(error.message || "The change could not be saved.", true);
@@ -155,73 +139,62 @@
     previewUrl = selected?.type.startsWith("image/") ? URL.createObjectURL(selected) : undefined;
     showPreview(previewUrl || (current ? archive.imageUrl(current, true) : ""));
     const name = editor.elements.namedItem("name");
-    if (selected && !current && !name.value.trim()) {
-      name.value = selected.name.replace(/\.[^.]+$/, "").replace(/_/g, " ").trim().slice(0, 100);
-    }
+    if (selected && !current && !name.value.trim()) name.value = selected.name.replace(/\.[^.]+$/, "").replace(/[_-]/g, " ").trim().slice(0, 100);
   });
   $("cancel").addEventListener("click", () => { updateEditor(); $("form-title").focus(); });
   $("admin-query").addEventListener("input", renderList);
-
   editor.addEventListener("submit", event => {
     event.preventDefault();
     const values = new FormData(editor);
     const data = Object.fromEntries(fields.map(field => [field, values.get(field).trim()]));
     const selection = file.files[0];
-    if (!data.name) {
-      showStatus("Enter a display name.", true);
-      editor.elements.namedItem("name").focus();
-      return;
-    }
-    if (data.credit_url && !archive.safeLink(data.credit_url)) {
-      showStatus("Enter a credit link that starts with https:// or http://.", true);
-      editor.elements.namedItem("credit_url").focus();
+    if (!data.name) { showStatus("Enter a card name.", true); editor.elements.namedItem("name").focus(); return; }
+    if (data.creator_url && !archive.safeLink(data.creator_url)) {
+      showStatus("Enter a creator link that starts with https:// or http://.", true);
+      editor.elements.namedItem("creator_url").focus();
       return;
     }
     void mutate(async () => {
       const image = selection ? await archive.prepareImage(selection) : null;
       if (!current) draftId ??= crypto.randomUUID();
-      const cleaned = await archive.save(data, image, current, draftId);
+      await archive.save(data, image, current, draftId);
       const verb = current || !archive.online ? "Saved" : "Published";
       updateEditor();
-      return verb + " “" + data.name + "”." + (cleaned ? "" : " Old image files could not be removed from storage.");
+      return verb + " “" + data.name + "”.";
     });
   });
-
   confirm.addEventListener("close", () => {
     const item = pendingRemoval;
     pendingRemoval = null;
     if (confirm.returnValue !== "remove" || !item) return;
     void mutate(async () => {
-      const cleaned = await archive.remove(item);
+      await archive.remove(item);
       if (current?.id === item.id) updateEditor();
-      return "Removed “" + item.name + "”." + (cleaned ? "" : " The image files could not be removed from storage.");
+      return "Removed “" + item.name + "”.";
     });
   });
-
   $("import").addEventListener("click", () => {
     void mutate(async () => {
-      const present = new Set(logos.map(item => item.id));
+      const present = new Set(cards.map(item => item.id));
       let imported = 0;
-      for (const item of starterLogos.filter(item => !present.has(item.id))) {
+      for (const item of starterCards.filter(card => !present.has(card.id))) {
         try {
-          const images = await Promise.all([item.asset, item.thumbnail].map(async path => {
-            const response = await fetch(path);
-            if (!response.ok) throw new Error("A starter image could not be loaded.");
-            return response.blob();
-          }));
-          const original = new File([images[0]], item.original_name, { type: item.mime_type });
-          const data = Object.fromEntries(fields.map(field => [field, item[field]]));
-          await archive.save(data, { file: original, preview: images[1] }, null, item.id);
+          const response = await fetch(item.asset);
+          if (!response.ok) throw new Error("A starter image could not be loaded.");
+          const blob = await response.blob();
+          const original = new File([blob], item.original_name, { type: item.mime_type });
+          const image = await archive.prepareImage(original);
+          const data = Object.fromEntries(fields.map(field => [field, item[field] || ""]));
+          await archive.save(data, image, null, item.id);
           imported += 1;
         } catch (error) {
-          try { await loadLogos(); } catch {}
+          try { await loadCards(); } catch {}
           throw new Error(imported + " added before import stopped. " + error.message + " Reload before retrying.");
         }
       }
-      return "Imported " + imported + (imported === 1 ? " logo." : " logos.");
+      return "Published " + imported + (imported === 1 ? " starter card." : " starter cards.");
     });
   });
-
   login.addEventListener("submit", async event => {
     event.preventDefault();
     const values = new FormData(login);
@@ -236,16 +209,13 @@
     } catch (error) {
       login.elements.namedItem("password").value = "";
       showStatus(error.message || "Could not sign in.", true);
-    } finally {
-      submit.disabled = false;
-    }
+    } finally { submit.disabled = false; }
   });
-
 
   $("bulk-files").addEventListener("change", () => {
     bulkQueue = Array.from($("bulk-files").files, file => ({ file, id: crypto.randomUUID(), done: false }));
-    $("bulk-status").textContent = bulkQueue.length + " logos selected.";
-    $("bulk-submit").textContent = "Upload selected logos";
+    $("bulk-status").textContent = bulkQueue.length + (bulkQueue.length === 1 ? " card selected." : " cards selected.");
+    $("bulk-submit").textContent = "Upload selected cards";
   });
   $("bulk-form").addEventListener("submit", async event => {
     event.preventDefault();
@@ -259,57 +229,45 @@
         const entry = bulkQueue[i];
         if (entry.done) continue;
         report.textContent = "Uploading " + (i + 1) + " of " + bulkQueue.length + " — " + entry.file.name;
-        const name = entry.file.name.replace(/\.[^.]+$/, "").replace(/_/g, " ").trim().slice(0, 100) || "Untitled logo";
-        const data = { name, sort_name: "", variant: "", credit: $("bulk-credit").value.trim(), credit_url: "", notes: "" };
+        const name = entry.file.name.replace(/\.[^.]+$/, "").replace(/[_-]/g, " ").trim().slice(0, 100) || "Untitled card";
+        const data = { name, character: "", collection: $("bulk-collection").value.trim(), variant: "", creator: $("bulk-creator").value.trim(), creator_url: "", cost: "", power: "", ability: "", notes: "" };
         entry.image ||= await archive.prepareImage(entry.file);
         await archive.save(data, entry.image, null, entry.id);
         entry.done = true;
         entry.image = null;
       }
-      report.textContent = "Published " + bulkQueue.length + " logos.";
+      report.textContent = "Published " + bulkQueue.length + (bulkQueue.length === 1 ? " card." : " cards.");
       bulkQueue = [];
       $("bulk-form").reset();
-      $("bulk-submit").textContent = "Upload selected logos";
-      await loadLogos();
+      $("bulk-submit").textContent = "Upload selected cards";
+      await loadCards();
     } catch (error) {
       const published = bulkQueue.filter(entry => entry.done).length;
       report.textContent = published + " published. Upload stopped. " + error.message;
       $("bulk-submit").textContent = "Resume upload";
-      await loadLogos().catch(() => {});
+      await loadCards().catch(() => {});
     } finally {
       bulkRunning = false;
       dashboard.inert = false;
       $("sign-out").disabled = false;
     }
   });
-
   $("sign-out").addEventListener("click", async () => {
     $("sign-out").disabled = true;
     dashboard.inert = true;
-    try {
-      await archive.endSession();
-      showStatus("Signed out.");
-    } catch {
-      showStatus("Signed out in this browser. The server could not confirm session revocation.", true);
-    } finally {
+    try { await archive.endSession(); showStatus("Signed out."); }
+    catch { showStatus("Signed out in this browser. The server could not confirm session revocation.", true); }
+    finally {
       showLogin();
       $("sign-out").disabled = false;
       dashboard.inert = false;
     }
   });
-
   async function initialize() {
     $("local-note").hidden = archive.online;
-    if (archive.online && !await archive.isOwner()) {
-      showLogin();
-      return;
-    }
+    if (archive.online && !await archive.isOwner()) { showLogin(); return; }
     try { await showDashboard(); }
-    catch (error) {
-      if (archive.online) showLogin();
-      showStatus(error.message, true);
-    }
+    catch (error) { if (archive.online) showLogin(); showStatus(error.message, true); }
   }
-
   void initialize();
 })();

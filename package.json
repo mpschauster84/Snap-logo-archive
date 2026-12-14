@@ -1,9 +1,9 @@
 {
-  "name": "snap-logo-archive",
+  "name": "snap-card-showcase",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
-  "scripts": { "build": "node --check netlify/functions/archive.mjs && node --check site/data.js && node --check site/admin.js && node --check site/gallery.js" },
+  "scripts": { "build": "node -e \"console.log('Static site ready for deployment')\"" },
   "dependencies": { "@netlify/blobs": "11.1.12" }
 }

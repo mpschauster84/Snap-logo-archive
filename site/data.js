@@ -1,38 +1,34 @@
 (() => {
   "use strict";
   const online = true;
-  const alphabet = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+  const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
   const allowedTypes = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
   let signedIn = false;
+
   function safeLink(value) {
     try {
       const url = new URL(value);
       return ["http:", "https:"].includes(url.protocol) ? url.href : "";
-    } catch {
-      return "";
-    }
+    } catch { return ""; }
   }
-
-  const sortName = item => item.sort_name || item.name;
-  const normalized = value => value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-  const firstLetter = item => {
-    const first = normalized(sortName(item)).match(/[\p{L}\p{N}]/u)?.[0];
-    return first && /[a-z]/.test(first) ? first.toUpperCase() : "#";
-  };
-
-  function arrange(items, query = "", letter = "", order = "az") {
+  const normalized = value => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  function arrange(items, query = "", collection = "", creator = "", order = "new") {
     const terms = normalized(query.trim()).split(/\s+/).filter(Boolean);
     return items.filter(item => {
-      if (letter && firstLetter(item) !== letter) return false;
-      const searchable = normalized([item.name, item.sort_name, item.variant, item.credit].join(" "));
+      if (collection && item.collection !== collection) return false;
+      if (creator && item.creator !== creator) return false;
+      const searchable = normalized([item.name, item.character, item.variant, item.collection, item.creator, item.ability, item.notes].join(" "));
       return terms.every(term => searchable.includes(term));
     }).sort((a, b) => {
-      const dateOrder = new Date(b.created_at) - new Date(a.created_at);
-      const nameOrder = alphabet.compare(sortName(a), sortName(b)) ||
-        alphabet.compare(a.name, b.name) || alphabet.compare(a.variant, b.variant) || a.id.localeCompare(b.id);
+      const dateOrder = new Date(b.created_at || 0) - new Date(a.created_at || 0);
+      const nameOrder = collator.compare(a.name, b.name) || collator.compare(a.variant, b.variant) || a.id.localeCompare(b.id);
       if (order === "new") return dateOrder || nameOrder;
       return order === "za" ? -nameOrder : nameOrder;
     });
+  }
+  function mergeCards(live, starters) {
+    const ids = new Set(live.map(item => item.id));
+    return [...live, ...starters.filter(item => !ids.has(item.id))];
   }
 
   async function prepareImage(file) {
@@ -50,11 +46,8 @@
       canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
       const preview = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", .86));
       return { file, preview: preview?.type === "image/webp" ? preview : null };
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    } finally { URL.revokeObjectURL(url); }
   }
-
 
   async function request(path, options = {}) {
     const response = await fetch("/api" + path, { ...options, cache: "no-store" });
@@ -63,26 +56,22 @@
     if (!response.ok) throw new Error(data?.error || "The request failed. Reload the page to check before trying again.");
     return data;
   }
-
   async function beginSession(_email, password) {
     await request("/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
     signedIn = true;
   }
-
   async function endSession() {
     await request("/session", { method: "DELETE" });
     signedIn = false;
   }
-
   async function isOwner() {
     signedIn = (await request("/session")).owner;
     return signedIn;
   }
-
-  async function list() { return request("/logos"); }
+  async function list() { return request("/cards"); }
   async function readStarters() {
-    const response = await fetch("./assets/logos/index.json");
-    if (!response.ok) throw new Error("Starter logos could not load.");
+    const response = await fetch("./assets/cards/index.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("Starter cards could not load.");
     return response.json();
   }
   function imageUrl(item, thumbnail = false) {
@@ -90,14 +79,11 @@
     return "/api/media/" + ((thumbnail && item.thumbnail_path) || item.image_path);
   }
   function downloadUrl(item) { return imageUrl(item) + "?download=1"; }
-  function clearImageUrls() {}
-
   function base64(buffer) {
     let text = "";
     for (const byte of new Uint8Array(buffer)) text += String.fromCharCode(byte);
     return btoa(text);
   }
-
   async function save(fields, image, existing, chosenId) {
     const id = existing?.id || chosenId || crypto.randomUUID();
     const body = { fields, expected: existing?.updated_at || null };
@@ -114,20 +100,18 @@
       body.upload = { id: uploadId, count, name: image.file.name };
       if (image.preview) body.preview = base64(await image.preview.arrayBuffer());
     }
-    await request("/logos/" + id, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    await request("/cards/" + id, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return true;
   }
-
   async function remove(item) {
-    await request("/logos/" + item.id, {
+    await request("/cards/" + item.id, {
       method: "DELETE", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ expected: item.updated_at }),
     });
     return true;
   }
-
   window.archive = {
-    online, arrange, firstLetter, readStarters, safeLink, imageUrl, downloadUrl, clearImageUrls,
-    prepareImage, list, save, remove, beginSession, endSession, isOwner, hasSession: () => signedIn,
+    online, arrange, mergeCards, safeLink, imageUrl, downloadUrl, prepareImage,
+    list, readStarters, save, remove, beginSession, endSession, isOwner, hasSession: () => signedIn,
   };
 })();

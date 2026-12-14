@@ -10,4 +10,4 @@
   node_bundler = "esbuild"
 
 [template.environment]
-  ADMIN_PASSWORD = "Choose a long password for your logo upload page (at least 12 characters)"
+  ADMIN_PASSWORD = "Choose a private owner password with at least 12 characters"
