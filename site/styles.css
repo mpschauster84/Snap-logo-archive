@@ -70,6 +70,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .section-heading h2 { margin: 0; overflow-wrap: anywhere; font: 800 clamp(2.4rem, 4vw, 3.6rem)/.95 var(--display); letter-spacing: .005em; text-transform: uppercase; }
 .featured .section-heading .text-button { flex: none; align-content: center; }
 .section-note { max-width: 360px; margin: 0 0 4px; color: #98a5b9; font-size: .8rem; line-height: 1.6; text-align: right; }
+.folder-nav { margin-bottom: 18px; }
+.folder-breadcrumbs, .folder-children { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; padding: 0; list-style: none; }
+.folder-breadcrumbs li { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.folder-breadcrumbs li + li::before { content: '›'; color: #718098; }
+.folder-link { display: inline-flex; align-items: center; min-height: 32px; padding: 3px 0; color: #b8c6d9; font-size: .85rem; overflow-wrap: anywhere; }
+.folder-link[aria-current] { color: var(--ink); font-weight: 700; }
+.folder-children { gap: 8px; margin-top: 6px; }
+.folder-children li { max-width: 100%; }
+.folder-children .folder-link { min-height: 40px; padding: 7px 13px; border: 1px solid #3a4d66; border-radius: 3px; background: #111b2a; text-decoration: none; }
+a.folder-link:hover { border-color: var(--blue); color: var(--blue); }
 .toolbar { display: flex; gap: 9px; }
 .search, .filter { display: flex; align-items: center; gap: 10px; min-height: 50px; border: 1px solid var(--line); border-radius: 3px; padding: 0 13px; background: #0e1420; }
 .search { flex: 1; min-width: 160px; }
@@ -77,9 +87,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .search svg { width: 19px; height: 19px; flex: 0 0 19px; stroke: #718098; stroke-width: 1.7; fill: none; }
 .search input { width: 100%; min-width: 0; height: 46px; border: 0; outline: 0; background: transparent; font-size: .89rem; }
 .search input:focus-visible { outline: 0; }
+.ability-search { flex: .7; }
 input::placeholder, textarea::placeholder { color: #768399; }
 .filter { gap: 8px; white-space: nowrap; }
-.filter span { color: #8290a5; font: 600 .64rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.filter span, .ability-search span { color: #8290a5; font: 600 .64rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .filter select { max-width: 170px; min-height: 44px; border: 0; background: transparent; color: var(--ink); font-size: .78rem; font-weight: 700; }
 .filter option { color: #101622; }
 .sort-filter select { max-width: 116px; }
@@ -158,9 +169,12 @@ dialog::backdrop { background: #02050bd9; backdrop-filter: blur(9px); }
 .admin-item { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-bottom: 1px solid #263244; }
 .admin-item .image-well { flex: 0 0 52px; height: 62px; border-radius: 3px; }
 .admin-item .image-well img { position: relative; max-width: 100%; max-height: 100%; object-fit: contain; }
-.admin-name { flex: 1; min-width: 0; overflow-wrap: anywhere; color: #e7edf6; font-size: .84rem; }
+.admin-card-description { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.admin-card-description small { display: block; margin-top: 4px; color: #9aa8bb; font-size: .7rem; }
+.admin-name { color: #e7edf6; font-size: .84rem; }
 .admin-item button { white-space: nowrap; font-size: .75rem; }
-.bulk-panel { grid-column: 1 / -1; }
+.bulk-panel, .folder-panel { grid-column: 1 / -1; }
+.folder-panel p { color: #a9b3c3; font-size: .82rem; line-height: 1.55; }
 .bulk-panel .file-zone input { min-height: 44px; }
 .bulk-panel button { margin-top: 8px; }
 .bulk-errors { margin: 8px 0 0; padding-left: 20px; color: #ff9aa7; font-size: .83rem; line-height: 1.6; overflow-wrap: anywhere; }
@@ -173,7 +187,7 @@ dialog::backdrop { background: #02050bd9; backdrop-filter: blur(9px); }
   .toolbar { flex-wrap: wrap; }
   .search { flex-basis: 100%; }
   .admin-layout { grid-template-columns: 1fr; }
-  .bulk-panel { grid-column: auto; }
+  .bulk-panel, .folder-panel { grid-column: auto; }
 }
 @media (max-width: 650px) {
   .wrap { width: calc(100% - 34px); }

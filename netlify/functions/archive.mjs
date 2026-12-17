@@ -5,7 +5,7 @@ const MAX_IMAGE = 12 * 1024 * 1024;
 const CHUNK_SIZE = 2 * 1024 * 1024;
 const COOKIE = 'card_archive_owner';
 const fields = {
-  name: 100, character: 100, collection: 100, variant: 100,
+  name: 100, character: 100, collection: 300, variant: 100,
   creator: 150, creator_url: 2048, cost: 8, power: 8, ability: 1500, notes: 1500,
 };
 const idPattern = /^[a-zA-Z0-9_-]{1,80}$/;
@@ -51,6 +51,14 @@ async function readJson(request) {
   if (text.length > 800000) throw new RequestError('The request is too large.', 413);
   try { return JSON.parse(text); } catch { throw new RequestError('The request could not be read.'); }
 }
+function normalizeFolder(path, mine) {
+  const root = mine ? 'my cards' : 'guest creators';
+  const parts = path.split('>').map(part => part.trim()).filter(Boolean);
+  if (parts[0]?.toLowerCase() === root) parts.shift();
+  const normalized = parts.join(' > ');
+  if (normalized.length > fields.collection) throw new RequestError('Keep the folder path under 300 characters.');
+  return normalized;
+}
 function details(input) {
   const output = {};
   for (const [key, limit] of Object.entries(fields)) {
@@ -59,6 +67,10 @@ function details(input) {
     output[key] = value;
   }
   if (!output.name) throw new RequestError('Enter a card name.');
+  if (typeof input?.mine === 'boolean') {
+    output.mine = input.mine;
+    output.collection = normalizeFolder(output.collection, input.mine);
+  }
   if (output.creator_url) {
     let url;
     try { url = new URL(output.creator_url); } catch { /* Validate below. */ }
@@ -68,19 +80,34 @@ function details(input) {
   }
   return output;
 }
-async function catalog() {
-  const entry = await store().getWithMetadata('catalog', { type: 'json' });
+async function readList(key) {
+  const entry = await store().getWithMetadata(key, { type: 'json' });
   return entry || { data: [], etag: null };
 }
-async function changeCatalog(change) {
+async function changeList(key, change) {
   for (let attempt = 0; attempt < 6; attempt++) {
-    const { data, etag } = await catalog();
+    const { data, etag } = await readList(key);
     const next = change(data);
+    if (next === data) return;
     const options = etag ? { onlyIfMatch: etag } : { onlyIfNew: true };
-    const { modified } = await store().setJSON('catalog', next, options);
+    const { modified } = await store().setJSON(key, next, options);
     if (modified) return;
   }
   throw new RequestError('The gallery is busy. Reload before trying again.', 409);
+}
+async function addFolder(request) {
+  const body = await readJson(request);
+  const mine = body?.mine;
+  const raw = body?.collection;
+  if (typeof mine !== 'boolean' || typeof raw !== 'string' || raw.length > fields.collection) {
+    throw new RequestError('Choose a section and enter a folder path up to 300 characters.');
+  }
+  const collection = normalizeFolder(raw, mine);
+  if (!collection) throw new RequestError('Enter a subfolder name.');
+  await changeList('folders', folders => folders.some(item => item.mine === mine &&
+    item.collection.normalize('NFC').toLowerCase() === collection.normalize('NFC').toLowerCase()) ?
+    folders : [...folders, { mine, collection }]);
+  return json({});
 }
 function format(bytes) {
   const data = Buffer.from(bytes);
@@ -95,7 +122,7 @@ function format(bytes) {
 async function saveCard(request, id) {
   const body = await readJson(request);
   const values = details(body.fields);
-  const current = (await catalog()).data.find(item => item.id === id);
+  const current = (await readList('catalog')).data.find(item => item.id === id);
   if (body.upload && current?.upload_id === body.upload.id) return json({ id });
   if (body.expected && current?.updated_at !== body.expected) {
     throw new RequestError('This card changed in another session. Reload and try again.', 409);
@@ -128,7 +155,7 @@ async function saveCard(request, id) {
     }
   }
   if (!row.image_path) throw new RequestError('Choose an image.');
-  await changeCatalog(items => {
+  await changeList('catalog', items => {
     const latest = items.find(item => item.id === id);
     if (latest?.upload_id && latest.upload_id === upload?.id) return items;
     if ((latest?.updated_at || null) !== (current?.updated_at || null)) {
@@ -172,10 +199,12 @@ export default async function handler(request) {
         return json({}, 200, { 'Set-Cookie': COOKIE + '=' + expiry + '.' + signature(expiry) + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800' });
       }
     }
-    if (path === '/cards' && request.method === 'GET') return json((await catalog()).data);
+    if (path === '/cards' && request.method === 'GET') return json((await readList('catalog')).data);
+    if (path === '/folders' && request.method === 'GET') return json((await readList('folders')).data);
     const image = path.match(/^\/media\/(.+)$/);
     if (image && ['GET', 'HEAD'].includes(request.method)) return await media(request, image[1]);
     authorize(request);
+    if (path === '/folders' && request.method === 'POST') return await addFolder(request);
     const chunk = path.match(/^\/uploads\/([a-zA-Z0-9_-]{1,80})\/([0-5])$/);
     if (chunk && request.method === 'PUT') {
       if (Number(request.headers.get('Content-Length')) > CHUNK_SIZE) throw new RequestError('The upload part is too large.', 413);
@@ -189,7 +218,7 @@ export default async function handler(request) {
     if (card && request.method === 'DELETE') {
       const { expected } = await readJson(request);
       let retired;
-      await changeCatalog(items => {
+      await changeList('catalog', items => {
         const current = items.find(item => item.id === card[1]);
         if (current && current.updated_at !== expected) throw new RequestError('This card changed. Reload and try again.', 409);
         retired = current;

@@ -8,8 +8,10 @@
   const preview = $("file-preview");
   const status = $("admin-status");
   const confirm = $("confirm");
+  const folderForm = $("folder-form");
   const fields = ["name", "character", "collection", "variant", "creator", "creator_url", "cost", "power", "ability", "notes"];
   let cards = [];
+  let folders = [];
   let starterCards = [];
   let current = null;
   let draftId;
@@ -32,6 +34,24 @@
     image.alt = "Card image preview";
     preview.append(image);
   }
+  function fillFolderOptions(select, datalist) {
+    const mine = select.value === "mine";
+    const paths = new Map();
+    for (const item of [...folders, ...cards]) {
+      if ((item.mine === true) !== mine) continue;
+      const segments = archive.folderParts(item.collection);
+      for (let depth = 1; depth <= segments.length; depth++) {
+        const path = segments.slice(0, depth).join(" > ");
+        const key = archive.folderKey(path);
+        if (!paths.has(key)) paths.set(key, path);
+      }
+    }
+    datalist.replaceChildren(...[...paths.values()].sort().map(path => new Option(path, path)));
+  }
+  function refreshFolderOptions() {
+    fillFolderOptions($("bulk-section"), $("bulk-folders"));
+    fillFolderOptions($("editor-section"), $("editor-folders"));
+  }
   function updateEditor(item = null) {
     current = item;
     draftId = undefined;
@@ -45,6 +65,8 @@
     file.required = !item;
     $("file-hint").textContent = item ? "Choose a file to replace the current image." : "PNG, JPG, WebP, GIF, or AVIF up to 12 MB.";
     for (const field of fields) editor.elements.namedItem(field).value = item?.[field] || "";
+    $("editor-section").value = !item || item.mine === true ? "mine" : "guest";
+    fillFolderOptions($("editor-section"), $("editor-folders"));
     showPreview(item ? archive.imageUrl(item, true) : "");
   }
   function action(text, label, listener) {
@@ -58,7 +80,7 @@
   }
   function renderList() {
     const list = $("admin-list");
-    const items = archive.arrange(cards, $("admin-query").value);
+    const items = archive.arrange(cards, { query: $("admin-query").value });
     list.replaceChildren();
     if (!items.length) {
       const message = document.createElement("p");
@@ -79,7 +101,12 @@
       const name = document.createElement("strong");
       name.className = "admin-name";
       name.textContent = item.variant ? item.name + " · " + item.variant : item.name;
-      row.append(thumb, name,
+      const description = document.createElement("div");
+      description.className = "admin-card-description";
+      const folder = document.createElement("small");
+      folder.textContent = archive.folderPath(item).join(" › ");
+      description.append(name, folder);
+      row.append(thumb, description,
         action("Edit", "Edit " + name.textContent, () => { updateEditor(item); $("form-title").focus(); }),
         action("Remove", "Remove " + name.textContent, () => {
           pendingRemoval = item;
@@ -91,9 +118,11 @@
     }
   }
   async function loadCards() {
-    const next = await archive.list();
+    const [next, savedFolders] = await Promise.all([archive.list(), archive.listFolders().catch(() => folders)]);
     if (!current) archive.clearImageUrls?.();
     cards = next;
+    folders = savedFolders;
+    refreshFolderOptions();
     const added = new Set(cards.map(item => item.id));
     const hasStarters = starterCards.some(item => !added.has(item.id));
     $("import").hidden = $("starter-note").hidden = !hasStarters;
@@ -118,17 +147,21 @@
     dashboard.hidden = true;
     $("sign-out").hidden = true;
   }
-  async function mutate(work) {
+  async function mutate(work, report = showStatus) {
     dashboard.inert = true;
     $("sign-out").disabled = true;
-    showStatus("Saving…");
+    report("Saving…");
     try {
       const message = await work();
-      try { await loadCards(); showStatus(message); }
-      catch { showStatus(message + " Reload the page to refresh the list.", true); }
+      try { await loadCards(); report(message); }
+      catch { report(message + " Reload the page to refresh the list.", true); }
     } catch (error) {
-      if (archive.online && !archive.hasSession()) showLogin();
-      showStatus(error.message || "The change could not be saved.", true);
+      if (archive.online && !archive.hasSession()) {
+        showLogin();
+        showStatus(error.message, true);
+      } else {
+        report(error.message || "The change could not be saved.", true);
+      }
     } finally {
       dashboard.inert = false;
       $("sign-out").disabled = false;
@@ -146,10 +179,27 @@
   });
   $("cancel").addEventListener("click", () => { updateEditor(); $("form-title").focus(); });
   $("admin-query").addEventListener("input", renderList);
+  $("bulk-section").addEventListener("change", refreshFolderOptions);
+  $("editor-section").addEventListener("change", refreshFolderOptions);
+  folderForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const values = new FormData(folderForm);
+    const mine = values.get("section") === "mine";
+    const collection = values.get("path").trim();
+    void mutate(async () => {
+      await archive.addFolder(mine, collection);
+      folderForm.elements.namedItem("path").value = "";
+      return "Folder created.";
+    }, (message, error = false) => {
+      $("folder-status").textContent = message;
+      $("folder-status").dataset.error = String(error);
+    });
+  });
   editor.addEventListener("submit", event => {
     event.preventDefault();
     const values = new FormData(editor);
     const data = Object.fromEntries(fields.map(field => [field, values.get(field).trim()]));
+    data.mine = values.get("section") === "mine";
     const selection = file.files[0];
     if (!data.name) { showStatus("Enter a card name.", true); editor.elements.namedItem("name").focus(); return; }
     if (data.creator_url && !archive.safeLink(data.creator_url)) {
@@ -188,7 +238,7 @@
           const original = new File([blob], item.original_name, { type: item.mime_type });
           const image = await archive.prepareImage(original);
           const data = Object.fromEntries(fields.map(field => [field, item[field] || ""]));
-          await archive.save(data, image, null, item.id);
+          await archive.save({ ...data, mine: item.mine === true }, image, null, item.id);
           imported += 1;
         } catch (error) {
           try { await loadCards(); } catch {}
@@ -234,6 +284,7 @@
     errors.hidden = true;
     const collection = $("bulk-collection").value.trim();
     const creator = $("bulk-creator").value.trim();
+    const mine = $("bulk-section").value === "mine";
     try {
       for (let i = 0; i < bulkQueue.length; i++) {
         const entry = bulkQueue[i];
@@ -242,7 +293,7 @@
         try {
           const name = archive.titleFromFilename(entry.file.name);
           entry.image ??= await archive.prepareImage(entry.file);
-          await archive.save({ name, collection, creator }, entry.image, null, entry.id);
+          await archive.save({ name, collection, creator, mine }, entry.image, null, entry.id);
           entry.done = true;
           entry.image = null;
         } catch (error) {

@@ -3,12 +3,16 @@
   const $ = id => document.getElementById(id);
   const dialog = $("details");
   const query = $("query");
-  const collectionFilter = $("collection-filter");
+  const abilityFilter = $("ability-filter");
   const creatorFilter = $("creator-filter");
+  const costFilter = $("cost-filter");
   const order = $("order");
   const grid = $("grid");
   const empty = $("empty");
   let rows = [];
+  let folders = [];
+  let folder = [];
+  let collection = "";
 
   function element(tag, className, content) {
     const el = document.createElement(tag);
@@ -37,7 +41,7 @@
     const caption = element("span", "card-caption");
     const descriptions = element("span", "card-description");
     descriptions.append(element("span", "card-name", item.name));
-    const meta = [item.variant, item.collection].filter(Boolean).join(" · ");
+    const meta = [item.variant, archive.folderParts(item.collection).at(-1)].filter(Boolean).join(" · ");
     if (meta) descriptions.append(element("span", "card-meta", meta));
     if (item.creator) descriptions.append(element("span", "card-creator", "BY " + item.creator));
     const arrow = element("span", "card-arrow", "↗");
@@ -52,11 +56,12 @@
   }
   function addOptions(select, values, placeholder) {
     select.replaceChildren(new Option(placeholder, ""));
-    for (const value of values) select.add(new Option(value, value));
+    for (const value of values) select.add(new Option(select === costFilter ? value + " Cost" : value, value));
   }
   function fillFilters() {
-    addOptions(collectionFilter, [...new Set(rows.map(item => item.collection).filter(Boolean))].sort(), "All collections");
     addOptions(creatorFilter, [...new Set(rows.map(item => item.creator).filter(Boolean))].sort(), "Everyone");
+    const costs = [...new Set(rows.map(item => String(item.cost ?? "")).filter(Boolean))];
+    addOptions(costFilter, costs.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), "Any cost");
   }
   function filterLink(key, value) {
     const url = new URL(location.pathname, location.origin);
@@ -66,38 +71,81 @@
   }
   function readFilters() {
     const params = new URLSearchParams(location.search);
-    collectionFilter.value = params.get("collection") || "";
+    folder = archive.folderParts(params.get("folder"));
+    collection = folder.length ? "" : params.get("collection") || "";
+    query.value = params.get("q") || "";
+    abilityFilter.value = params.get("ability") || "";
     creatorFilter.value = params.get("creator") || "";
+    costFilter.value = params.get("cost") || "";
+    order.value = params.get("sort") || "mine";
+    if (!order.value) order.value = "mine";
   }
   function updateFilters() {
     const url = new URL(location.href);
-    for (const [key, value] of [["collection", collectionFilter.value], ["creator", creatorFilter.value]]) {
+    const filters = {
+      q: query.value.trim(), ability: abilityFilter.value.trim(), creator: creatorFilter.value,
+      cost: costFilter.value, sort: order.value === "mine" ? "" : order.value, collection,
+    };
+    for (const [key, value] of Object.entries(filters)) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
     history.replaceState(null, "", url);
     render();
   }
+  function folderLink(path) {
+    const url = new URL(location.href);
+    url.searchParams.delete("collection");
+    if (path.length) url.searchParams.set("folder", path.join(" > "));
+    else url.searchParams.delete("folder");
+    url.hash = "collection";
+    return url.href;
+  }
+  function folderItem(path, name, current = false) {
+    const item = element("li");
+    const label = element(current ? "span" : "a", "folder-link", name);
+    if (current) label.setAttribute("aria-current", "page");
+    else label.href = folderLink(path);
+    item.append(label);
+    return item;
+  }
+  function renderFolders() {
+    $("folder-nav").hidden = !folders.length && !folder.length;
+    const crumbs = folder.map((part, i) => folderItem(folder.slice(0, i + 1), part, i === folder.length - 1));
+    $("folder-breadcrumbs").replaceChildren(folderItem([], "All cards", !folder.length && !collection), ...crumbs);
+    const children = new Map();
+    for (const path of folders) {
+      if (path.length <= folder.length || !archive.inFolder(path, folder)) continue;
+      const child = path[folder.length];
+      const key = archive.folderKey(child);
+      if (!children.has(key)) children.set(key, child);
+    }
+    const list = $("folder-children");
+    list.hidden = children.size === 0;
+    list.replaceChildren(...[...children.values()].map(child => folderItem([...folder, child], child)));
+  }
   function renderFeatured() {
     const newest = archive.arrange(rows);
-    const collection = newest.find(item => item.collection)?.collection;
-    const featured = collection ? newest.filter(item => item.collection === collection) : newest;
-    $("featured").hidden = featured.length === 0;
-    $("featured-label").hidden = !collection;
-    $("featured-title").textContent = collection || "Recently added";
-    $("featured-link").hidden = !collection;
-    if (collection) $("featured-link").href = filterLink("collection", collection);
-    $("featured-grid").replaceChildren(...featured.slice(0, 4).map(makeCard));
+    const mine = newest.filter(item => item.mine === true);
+    const guests = newest.filter(item => item.mine !== true);
+    $("featured").hidden = mine.length === 0;
+    $("featured-grid").replaceChildren(...mine.slice(0, 4).map(makeCard));
+    $("guest-featured").hidden = guests.length === 0;
+    $("guest-grid").replaceChildren(...guests.slice(0, 4).map(makeCard));
   }
   function render() {
-    const matches = archive.arrange(rows, query.value, collectionFilter.value, creatorFilter.value, order.value);
-    const filtered = Boolean(query.value.trim() || collectionFilter.value || creatorFilter.value);
+    const matches = archive.arrange(rows, {
+      query: query.value, collection, creator: creatorFilter.value, cost: costFilter.value,
+      ability: abilityFilter.value, folder, order: order.value,
+    });
+    const filtered = Boolean(query.value.trim() || collection || creatorFilter.value || costFilter.value || abilityFilter.value.trim());
     $("count").textContent = matches.length + (matches.length === 1 ? " card" : " cards");
-    $("collection-title").textContent = creatorFilter.value ? "Cards by " + creatorFilter.value : collectionFilter.value || "Browse the cards";
+    $("collection-title").textContent = folder.at(-1) || collection || (creatorFilter.value ? "Cards by " + creatorFilter.value : "Browse the cards");
     $("clear").hidden = !filtered;
     empty.hidden = Boolean(matches.length);
-    empty.textContent = filtered ? "No cards match those filters. Try another search." : "No cards have been published yet.";
+    empty.textContent = filtered ? "No cards match those filters." : folder.length ? "No cards in this folder yet." : "No cards have been published yet.";
     grid.replaceChildren(...matches.map(makeCard));
+    renderFolders();
   }
   function showOptional(id, content) {
     const el = $(id);
@@ -116,11 +164,10 @@
     const meta = $("detail-meta");
     meta.replaceChildren();
     const parts = [];
-    if (item.collection) {
-      const collection = element("a", "meta-chip creator-link", item.collection);
-      collection.href = filterLink("collection", item.collection);
-      parts.push(collection);
-    }
+    const path = archive.folderPath(item);
+    const locationLink = element("a", "meta-chip creator-link", path.join(" › "));
+    locationLink.href = filterLink("folder", path.join(" > "));
+    parts.push(locationLink);
     if (item.creator) {
       const credit = element("a", "meta-chip creator-link", "Created by " + item.creator);
       credit.href = filterLink("creator", item.creator);
@@ -151,15 +198,18 @@
 
   $("clear").addEventListener("click", () => {
     query.value = "";
-    collectionFilter.value = "";
+    collection = "";
     creatorFilter.value = "";
+    costFilter.value = "";
+    abilityFilter.value = "";
     updateFilters();
     query.focus();
   });
-  query.addEventListener("input", render);
-  collectionFilter.addEventListener("change", updateFilters);
+  query.addEventListener("input", updateFilters);
+  abilityFilter.addEventListener("input", updateFilters);
   creatorFilter.addEventListener("change", updateFilters);
-  order.addEventListener("change", render);
+  costFilter.addEventListener("change", updateFilters);
+  order.addEventListener("change", updateFilters);
   window.addEventListener("hashchange", syncDetails);
   dialog.addEventListener("close", () => {
     if (location.hash.startsWith("#card-")) history.replaceState(null, "", location.pathname + location.search);
@@ -171,9 +221,11 @@
     } catch { $("copy-status").textContent = "Copy the link from your browser’s address bar."; }
   });
 
-  Promise.allSettled([archive.list(), archive.readStarters()]).then(([live, starters]) => {
+  Promise.allSettled([archive.list(), archive.readStarters(), archive.listFolders()]).then(([live, starters, savedFolders]) => {
     const starterCards = starters.status === "fulfilled" ? starters.value : [];
     rows = archive.mergeCards(live.status === "fulfilled" ? live.value : [], starterCards);
+    const roots = [{ mine: true }, { mine: false }];
+    folders = [...roots, ...(savedFolders.status === "fulfilled" ? savedFolders.value : []), ...rows].map(archive.folderPath);
     fillFilters();
     readFilters();
     renderFeatured();

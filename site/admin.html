@@ -27,15 +27,27 @@
     <div class="admin-layout" id="dashboard" hidden>
       <form id="bulk-form" class="panel bulk-panel">
         <h2>Upload a batch</h2>
-        <p>Choose multiple card images. Names come from filenames; add a shared collection or creator, then edit individual details below.</p>
+        <p>Choose multiple card images and give them a shared folder and creator. Card titles come from filenames.</p>
         <label class="file-zone">Card images<input id="bulk-files" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif" required><small>PNG, JPG, WebP, GIF, or AVIF up to 12 MB each. Transparent PNGs keep their transparency.</small></label>
         <div class="fields">
-          <label>Collection <span class="optional">(optional)</span><input id="bulk-collection" maxlength="100" placeholder="e.g. X-Men: Reimagined"></label>
+          <label>Showcase section<select id="bulk-section"><option value="mine">My Cards</option><option value="guest">Guest Creators</option></select></label>
+          <label>Folder <span class="optional">(optional)</span><input id="bulk-collection" maxlength="300" list="bulk-folders" placeholder="Marvel > Avengers"></label>
           <label>Creator <span class="optional">(optional)</span><input id="bulk-creator" maxlength="150" placeholder="Name shown on the gallery"></label>
         </div>
+        <datalist id="bulk-folders"></datalist>
         <button class="button primary" id="bulk-submit" type="submit">Upload selected cards</button>
         <p id="bulk-status" role="status" aria-live="polite"></p>
         <ul id="bulk-errors" class="bulk-errors" hidden></ul>
+      </form>
+      <form id="folder-form" class="panel folder-panel">
+        <h2>Create a folder</h2>
+        <div class="fields">
+          <label>Showcase section<select name="section"><option value="mine">My Cards</option><option value="guest">Guest Creators</option></select></label>
+          <label>Folder path<input name="path" maxlength="300" placeholder="Marvel > Avengers" aria-describedby="folder-guide" required></label>
+        </div>
+        <p id="folder-guide">Use <strong>&gt;</strong> between levels. For example, <strong>Marvel &gt; Avengers</strong> creates Avengers inside Marvel.</p>
+        <button class="button primary" type="submit">Create folder</button>
+        <p id="folder-status" class="feedback" role="status"></p>
       </form>
       <form id="editor" class="panel">
         <h2 id="form-title" tabindex="-1">Add a card</h2>
@@ -43,14 +55,16 @@
         <div id="file-preview" class="image-well file-preview" hidden></div>
         <label>Card title<input name="name" maxlength="100" placeholder="e.g. Vampire Jubilee" required></label>
         <div class="fields">
+          <label>Showcase section<select name="section" id="editor-section"><option value="mine">My Cards</option><option value="guest">Guest Creators</option></select></label>
+          <label>Folder <span class="optional">(optional)</span><input name="collection" maxlength="300" list="editor-folders" placeholder="Marvel > Avengers"></label>
           <label>Character <span class="optional">(optional)</span><input name="character" maxlength="100" placeholder="e.g. Jubilee"></label>
-          <label>Collection <span class="optional">(optional)</span><input name="collection" maxlength="100" placeholder="e.g. X-Men: Reimagined"></label>
           <label>Variant <span class="optional">(optional)</span><input name="variant" maxlength="100" placeholder="e.g. Moonlight"></label>
           <label>Creator <span class="optional">(optional)</span><input name="creator" maxlength="150" placeholder="Name to credit"></label>
           <label>Creator link <span class="optional">(optional)</span><input name="creator_url" type="url" maxlength="2048" placeholder="https://"></label>
           <label>Cost <span class="optional">(optional)</span><input name="cost" maxlength="8" placeholder="e.g. 4"></label>
           <label>Power <span class="optional">(optional)</span><input name="power" maxlength="8" placeholder="e.g. 5"></label>
         </div>
+        <datalist id="editor-folders"></datalist>
         <label>Ability text <span class="optional">(optional)</span><textarea name="ability" maxlength="1500" rows="3" placeholder="Card text shown in the detail view"></textarea></label>
         <label>Notes <span class="optional">(optional)</span><textarea name="notes" maxlength="1500" rows="3" placeholder="Design notes or variant details"></textarea></label>
         <div class="actions"><button class="button primary" id="save" type="submit">Publish card</button><button class="button" type="button" id="cancel" hidden>Cancel edit</button></div>

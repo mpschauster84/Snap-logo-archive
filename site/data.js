@@ -12,16 +12,33 @@
     } catch { return ""; }
   }
   const normalized = value => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-  function arrange(items, query = "", collection = "", creator = "", order = "new") {
-    const terms = normalized(query.trim()).split(/\s+/).filter(Boolean);
+  const searchTerms = value => normalized(value).split(/\s+/).filter(Boolean);
+  const folderParts = value => String(value || "").split(">").map(part => part.trim()).filter(Boolean);
+  const folderKey = part => part.normalize("NFC").toLowerCase();
+  const sectionName = mine => mine === true ? "My Cards" : "Guest Creators";
+  function folderPath(item) {
+    return [sectionName(item.mine), ...folderParts(item.collection)];
+  }
+  function inFolder(path, folder) {
+    return folder.length <= path.length && folder.every((part, i) => folderKey(part) === folderKey(path[i]));
+  }
+  function arrange(items, { query = "", collection = "", creator = "", cost = "", ability = "", folder = [], order = "new" } = {}) {
+    const terms = searchTerms(query);
+    const abilities = searchTerms(ability);
     return items.filter(item => {
       if (collection && item.collection !== collection) return false;
       if (creator && item.creator !== creator) return false;
-      const searchable = normalized([item.name, item.character, item.variant, item.collection, item.creator, item.ability, item.notes].join(" "));
+      if (cost && String(item.cost ?? "") !== cost) return false;
+      if (folder.length && !inFolder(folderPath(item), folder)) return false;
+      const abilityText = normalized(item.ability);
+      if (!abilities.every(term => abilityText.includes(term))) return false;
+      if (!terms.length) return true;
+      const searchable = normalized([item.name, item.character, item.variant, ...folderPath(item), item.creator, abilityText, item.notes].join(" "));
       return terms.every(term => searchable.includes(term));
     }).sort((a, b) => {
       const dateOrder = new Date(b.created_at || 0) - new Date(a.created_at || 0);
       const nameOrder = collator.compare(a.name, b.name) || collator.compare(a.variant, b.variant) || a.id.localeCompare(b.id);
+      if (order === "mine") return Number(b.mine === true) - Number(a.mine === true) || dateOrder || nameOrder;
       if (order === "new") return dateOrder || nameOrder;
       return order === "za" ? -nameOrder : nameOrder;
     });
@@ -72,6 +89,10 @@
     return signedIn;
   }
   async function list() { return request("/cards"); }
+  async function listFolders() { return request("/folders"); }
+  async function addFolder(mine, collection) {
+    return request("/folders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mine, collection }) });
+  }
   async function readStarters() {
     const response = await fetch("./assets/cards/index.json", { cache: "no-cache" });
     if (!response.ok) throw new Error("Starter cards could not load.");
@@ -116,6 +137,7 @@
   }
   window.archive = {
     online, arrange, mergeCards, safeLink, imageUrl, downloadUrl, prepareImage, titleFromFilename,
-    list, readStarters, save, remove, beginSession, endSession, isOwner, hasSession: () => signedIn,
+    folderParts, folderKey, folderPath, inFolder, sectionName, list, listFolders, addFolder,
+    readStarters, save, remove, beginSession, endSession, isOwner, hasSession: () => signedIn,
   };
 })();

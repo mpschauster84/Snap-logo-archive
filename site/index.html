@@ -36,21 +36,34 @@
 
     <section class="featured wrap" id="featured" aria-labelledby="featured-title" hidden>
       <div class="section-heading">
-        <div><p class="eyebrow" id="featured-label">Featured collection</p><h2 id="featured-title"></h2></div>
-        <a class="text-button" id="featured-link" href="#collection">View collection</a>
+        <h2 id="featured-title">My Cards</h2>
+        <a class="text-button" id="featured-link" href="?folder=My+Cards#collection">View all my cards</a>
       </div>
       <div id="featured-grid" class="grid"></div>
+    </section>
+
+    <section class="featured wrap" id="guest-featured" aria-labelledby="guest-title" hidden>
+      <div class="section-heading">
+        <h2 id="guest-title">Guest Creators</h2>
+        <a class="text-button" href="?folder=Guest+Creators#collection">View guest cards</a>
+      </div>
+      <div id="guest-grid" class="grid"></div>
     </section>
 
     <section class="collection wrap" id="collection" aria-label="Card collection">
       <div class="section-heading">
         <h2 id="collection-title" tabindex="-1">Browse the cards</h2>
       </div>
+      <nav class="folder-nav" id="folder-nav" aria-label="Card folders" hidden>
+        <ol id="folder-breadcrumbs" class="folder-breadcrumbs"></ol>
+        <ul id="folder-children" class="folder-children"></ul>
+      </nav>
       <div class="toolbar">
         <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.5 15.5 4 4"/></svg><input id="query" type="search" placeholder="Search cards, characters, abilities…" aria-label="Search cards"></label>
-        <label class="filter"><span>Collection</span><select id="collection-filter" aria-label="Filter by collection"><option value="">All collections</option></select></label>
+        <label class="search ability-search"><span>Ability</span><input id="ability-filter" type="search" placeholder="e.g. On Reveal" aria-label="Filter by ability"></label>
         <label class="filter"><span>Creator</span><select id="creator-filter" aria-label="Filter by creator"><option value="">Everyone</option></select></label>
-        <label class="filter sort-filter"><span>Sort</span><select id="order" aria-label="Sort cards"><option value="new">Newest</option><option value="az">A–Z</option><option value="za">Z–A</option></select></label>
+        <label class="filter"><span>Cost</span><select id="cost-filter" aria-label="Filter by cost"><option value="">Any cost</option></select></label>
+        <label class="filter sort-filter"><span>Sort</span><select id="order" aria-label="Sort cards"><option value="mine">My Cards first</option><option value="new">Newest</option><option value="az">A–Z</option><option value="za">Z–A</option></select></label>
       </div>
       <div class="results"><p id="count" aria-live="polite">Loading cards…</p><button class="text-button" type="button" id="clear" hidden>Clear filters</button></div>
       <div id="grid" class="grid"></div>
