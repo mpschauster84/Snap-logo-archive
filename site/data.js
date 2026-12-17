@@ -30,6 +30,9 @@
     const ids = new Set(live.map(item => item.id));
     return [...live, ...starters.filter(item => !ids.has(item.id))];
   }
+  function titleFromFilename(filename) {
+    return filename.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 100) || "Untitled card";
+  }
 
   async function prepareImage(file) {
     if (!Object.hasOwn(allowedTypes, file.type)) throw new Error("Choose a PNG, JPG, WebP, GIF, or AVIF image.");
@@ -91,11 +94,12 @@
       const uploadId = image.uploadId ||= crypto.randomUUID();
       const chunkSize = 2 * 1024 * 1024;
       const count = Math.ceil(image.file.size / chunkSize);
-      for (let i = 0; i < count; i++) {
+      for (let i = image.uploadedChunks || 0; i < count; i++) {
         await request("/uploads/" + uploadId + "/" + i, {
           method: "PUT", body: image.file.slice(i * chunkSize, (i + 1) * chunkSize),
           headers: { "Content-Type": "application/octet-stream" },
         });
+        image.uploadedChunks = i + 1;
       }
       body.upload = { id: uploadId, count, name: image.file.name };
       if (image.preview) body.preview = base64(await image.preview.arrayBuffer());
@@ -111,7 +115,7 @@
     return true;
   }
   window.archive = {
-    online, arrange, mergeCards, safeLink, imageUrl, downloadUrl, prepareImage,
+    online, arrange, mergeCards, safeLink, imageUrl, downloadUrl, prepareImage, titleFromFilename,
     list, readStarters, save, remove, beginSession, endSession, isOwner, hasSession: () => signedIn,
   };
 })();

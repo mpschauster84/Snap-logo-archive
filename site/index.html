@@ -22,24 +22,29 @@
   <main>
     <section class="hero wrap" aria-labelledby="page-title">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="pulse"></span> A FAN-MADE CARD GALLERY</p>
         <h1 id="page-title">Cards made<br>to <em>snap.</em></h1>
-        <p class="hero-subtitle">Custom characters, wild abilities, and alternate takes from my collection and friends.</p>
+        <p class="hero-subtitle">Custom Marvel SNAP cards, alternate designs, and new abilities from my collection and friends.</p>
         <a class="hero-action" href="#collection">Explore the collection <span aria-hidden="true">↓</span></a>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
         <div class="hero-card hero-card-back"><span>∞</span></div>
-        <div class="hero-card hero-card-front"><span class="card-gem">✦</span><span class="hero-card-word">CUSTOM<br>UNIVERSE</span><span class="hero-card-caption">A NEW STORY IN EVERY CARD</span></div>
+        <div class="hero-card hero-card-front"><span class="card-gem">✦</span></div>
         <span class="hero-spark spark-a">✦</span><span class="hero-spark spark-b">✧</span>
       </div>
-      <div class="hero-foot"><span>ORIGINAL CARD DESIGNS</span><span>ART · ABILITIES · VARIANTS</span><span id="hero-count">LOADING COLLECTION</span></div>
+    </section>
+
+    <section class="featured wrap" id="featured" aria-labelledby="featured-title" hidden>
+      <div class="section-heading">
+        <div><p class="eyebrow" id="featured-label">Featured collection</p><h2 id="featured-title"></h2></div>
+        <a class="text-button" id="featured-link" href="#collection">View collection</a>
+      </div>
+      <div id="featured-grid" class="grid"></div>
     </section>
 
     <section class="collection wrap" id="collection" aria-label="Card collection">
       <div class="section-heading">
-        <div><p class="eyebrow">THE ARCHIVE</p><h2>Browse the cards</h2></div>
-        <p class="section-note">Transparent artwork is shown on a dark field to keep every detail and line of text legible.</p>
+        <h2 id="collection-title" tabindex="-1">Browse the cards</h2>
       </div>
       <div class="toolbar">
         <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.5 15.5 4 4"/></svg><input id="query" type="search" placeholder="Search cards, characters, abilities…" aria-label="Search cards"></label>

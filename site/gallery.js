@@ -24,8 +24,8 @@
     if (thumbnail) image.loading = "lazy";
     return image;
   }
-  function makeCard(item, index) {
-    const card = element("button", "card" + (index < 4 ? " card-featured" : ""));
+  function makeCard(item) {
+    const card = element("button", "card");
     card.type = "button";
     card.setAttribute("aria-label", "View " + item.name + (item.variant ? " — " + item.variant : ""));
     const image = element("span", "image-well card-image");
@@ -58,14 +58,45 @@
     addOptions(collectionFilter, [...new Set(rows.map(item => item.collection).filter(Boolean))].sort(), "All collections");
     addOptions(creatorFilter, [...new Set(rows.map(item => item.creator).filter(Boolean))].sort(), "Everyone");
   }
+  function filterLink(key, value) {
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set(key, value);
+    url.hash = "collection";
+    return url.href;
+  }
+  function readFilters() {
+    const params = new URLSearchParams(location.search);
+    collectionFilter.value = params.get("collection") || "";
+    creatorFilter.value = params.get("creator") || "";
+  }
+  function updateFilters() {
+    const url = new URL(location.href);
+    for (const [key, value] of [["collection", collectionFilter.value], ["creator", creatorFilter.value]]) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    history.replaceState(null, "", url);
+    render();
+  }
+  function renderFeatured() {
+    const newest = archive.arrange(rows);
+    const collection = newest.find(item => item.collection)?.collection;
+    const featured = collection ? newest.filter(item => item.collection === collection) : newest;
+    $("featured").hidden = featured.length === 0;
+    $("featured-label").hidden = !collection;
+    $("featured-title").textContent = collection || "Recently added";
+    $("featured-link").hidden = !collection;
+    if (collection) $("featured-link").href = filterLink("collection", collection);
+    $("featured-grid").replaceChildren(...featured.slice(0, 4).map(makeCard));
+  }
   function render() {
     const matches = archive.arrange(rows, query.value, collectionFilter.value, creatorFilter.value, order.value);
     const filtered = Boolean(query.value.trim() || collectionFilter.value || creatorFilter.value);
     $("count").textContent = matches.length + (matches.length === 1 ? " card" : " cards");
-    $("hero-count").textContent = String(rows.length).padStart(2, "0") + " DESIGNS IN THE ARCHIVE";
+    $("collection-title").textContent = creatorFilter.value ? "Cards by " + creatorFilter.value : collectionFilter.value || "Browse the cards";
     $("clear").hidden = !filtered;
     empty.hidden = Boolean(matches.length);
-    empty.textContent = filtered ? "No cards match those filters. Try another search." : "The gallery is ready for its first upload.";
+    empty.textContent = filtered ? "No cards match those filters. Try another search." : "No cards have been published yet.";
     grid.replaceChildren(...matches.map(makeCard));
   }
   function showOptional(id, content) {
@@ -85,16 +116,23 @@
     const meta = $("detail-meta");
     meta.replaceChildren();
     const parts = [];
-    if (item.collection) parts.push(element("span", "meta-chip", item.collection));
+    if (item.collection) {
+      const collection = element("a", "meta-chip creator-link", item.collection);
+      collection.href = filterLink("collection", item.collection);
+      parts.push(collection);
+    }
     if (item.creator) {
+      const credit = element("a", "meta-chip creator-link", "Created by " + item.creator);
+      credit.href = filterLink("creator", item.creator);
+      parts.push(credit);
       const link = archive.safeLink(item.creator_url);
       if (link) {
-        const anchor = element("a", "meta-chip creator-link", item.creator);
+        const anchor = element("a", "meta-chip creator-link", "Creator website");
         anchor.href = link;
         anchor.target = "_blank";
         anchor.rel = "noopener noreferrer";
         parts.push(anchor);
-      } else parts.push(element("span", "meta-chip", "Created by " + item.creator));
+      }
     }
     meta.append(...parts);
     meta.hidden = !parts.length;
@@ -115,12 +153,12 @@
     query.value = "";
     collectionFilter.value = "";
     creatorFilter.value = "";
-    render();
+    updateFilters();
     query.focus();
   });
   query.addEventListener("input", render);
-  collectionFilter.addEventListener("change", render);
-  creatorFilter.addEventListener("change", render);
+  collectionFilter.addEventListener("change", updateFilters);
+  creatorFilter.addEventListener("change", updateFilters);
   order.addEventListener("change", render);
   window.addEventListener("hashchange", syncDetails);
   dialog.addEventListener("close", () => {
@@ -133,21 +171,22 @@
     } catch { $("copy-status").textContent = "Copy the link from your browser’s address bar."; }
   });
 
-  Promise.all([archive.list(), archive.readStarters()]).then(([live, starters]) => {
-    rows = archive.mergeCards(live, starters);
+  Promise.allSettled([archive.list(), archive.readStarters()]).then(([live, starters]) => {
+    const starterCards = starters.status === "fulfilled" ? starters.value : [];
+    rows = archive.mergeCards(live.status === "fulfilled" ? live.value : [], starterCards);
     fillFilters();
+    readFilters();
+    renderFeatured();
     render();
     syncDetails();
-  }).catch(() => {
-    archive.readStarters().then(starters => {
-      rows = starters;
-      fillFilters();
-      render();
-      syncDetails();
-    }).catch(() => {
+    if (live.status === "rejected") {
+      if (starterCards.length) {
+        $("count").textContent += " · Live cards temporarily unavailable";
+        return;
+      }
       $("count").textContent = "Gallery unavailable";
       empty.hidden = false;
       empty.textContent = "The cards couldn’t load. Reload the page to try again.";
-    });
+    }
   });
 })();

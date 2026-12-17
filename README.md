@@ -4,11 +4,14 @@ A dark, responsive gallery for custom card art, transparent PNGs, card text, var
 
 ## Deploy on Netlify
 
-Connect this repository to Netlify and keep the included build settings. Set `ADMIN_PASSWORD` in the site's environment variables to a private password of at least 12 characters before publishing. Do not add that password to source control or send it in chat. The password is stored by Netlify and is checked by a server-side function.
+1. In Netlify, choose **Add new project → Import an existing project → GitHub**.
+2. Select `mpschauster84/Snap-logo-archive` and choose `snap-card-showcase` as the production branch for this new project. The included `netlify.toml` sets the build command to `npm run build`, the publish directory to `site`, and the Functions directory to `netlify/functions`.
+3. Set `ADMIN_PASSWORD` to a private password of at least 12 characters in the new project's environment variables. Include the **Functions** scope if Netlify shows scope controls. Store the password in Netlify only.
+4. Deploy the project. If you added the password after the first deploy, redeploy to apply it. If the project starts with restricted visibility, make the gallery public in Netlify's visitor access settings.
 
-After publishing, open `/admin.html` and sign in with that password. Upload PNG, JPG, WebP, GIF, or AVIF files directly. A batch upload can set the same creator and collection for each card; edit any card afterward to add ability text, cost, Power, and creator credits. The public gallery starts with a designed landing page and an empty state until the first cards are uploaded.
+Open `/admin.html` on the new site and sign in with the owner password. Select a batch of PNG, JPG, WebP, GIF, or AVIF files and optionally enter a shared creator and collection. The studio uses filenames as starting titles and lists any files that need to be retried. Edit individual cards to add ability text, Cost, Power, variants, and creator links.
 
-Images and catalog metadata are stored in Netlify Blobs, so they persist through site-code deployments. Uploads support files up to 12 MB each. Transparent PNGs are preserved; the site creates a smaller WebP preview for browsing and keeps the original file available for download.
+The gallery starts empty. After your first upload, the homepage features the collection containing the newest card with a collection name, or shows recently added cards if none have a collection. Visitors can filter by collection and creator, open full-size images, and download the originals. Files up to 12 MB are supported. The gallery uses smaller transparent WebP previews for browsing and keeps the original files in Netlify Blobs, where they persist through site-code deployments.
 
 ## Contents
 

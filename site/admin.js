@@ -13,6 +13,7 @@
   let starterCards = [];
   let current = null;
   let draftId;
+  let selectedImage;
   let pendingRemoval = null;
   let previewUrl;
   let bulkQueue = [];
@@ -34,6 +35,7 @@
   function updateEditor(item = null) {
     current = item;
     draftId = undefined;
+    selectedImage = undefined;
     editor.reset();
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = undefined;
@@ -134,12 +136,13 @@
   }
 
   file.addEventListener("change", () => {
+    selectedImage = undefined;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     const selected = file.files[0];
     previewUrl = selected?.type.startsWith("image/") ? URL.createObjectURL(selected) : undefined;
     showPreview(previewUrl || (current ? archive.imageUrl(current, true) : ""));
     const name = editor.elements.namedItem("name");
-    if (selected && !current && !name.value.trim()) name.value = selected.name.replace(/\.[^.]+$/, "").replace(/[_-]/g, " ").trim().slice(0, 100);
+    if (selected && !current && !name.value.trim()) name.value = archive.titleFromFilename(selected.name);
   });
   $("cancel").addEventListener("click", () => { updateEditor(); $("form-title").focus(); });
   $("admin-query").addEventListener("input", renderList);
@@ -155,9 +158,9 @@
       return;
     }
     void mutate(async () => {
-      const image = selection ? await archive.prepareImage(selection) : null;
+      if (selection) selectedImage ??= await archive.prepareImage(selection);
       if (!current) draftId ??= crypto.randomUUID();
-      await archive.save(data, image, current, draftId);
+      await archive.save(data, selectedImage, current, draftId);
       const verb = current || !archive.online ? "Saved" : "Published";
       updateEditor();
       return verb + " “" + data.name + "”.";
@@ -215,6 +218,8 @@
   $("bulk-files").addEventListener("change", () => {
     bulkQueue = Array.from($("bulk-files").files, file => ({ file, id: crypto.randomUUID(), done: false }));
     $("bulk-status").textContent = bulkQueue.length + (bulkQueue.length === 1 ? " card selected." : " cards selected.");
+    $("bulk-errors").replaceChildren();
+    $("bulk-errors").hidden = true;
     $("bulk-submit").textContent = "Upload selected cards";
   });
   $("bulk-form").addEventListener("submit", async event => {
@@ -224,28 +229,44 @@
     dashboard.inert = true;
     $("sign-out").disabled = true;
     const report = $("bulk-status");
+    const errors = $("bulk-errors");
+    errors.replaceChildren();
+    errors.hidden = true;
+    const collection = $("bulk-collection").value.trim();
+    const creator = $("bulk-creator").value.trim();
     try {
       for (let i = 0; i < bulkQueue.length; i++) {
         const entry = bulkQueue[i];
         if (entry.done) continue;
         report.textContent = "Uploading " + (i + 1) + " of " + bulkQueue.length + " — " + entry.file.name;
-        const name = entry.file.name.replace(/\.[^.]+$/, "").replace(/[_-]/g, " ").trim().slice(0, 100) || "Untitled card";
-        const data = { name, character: "", collection: $("bulk-collection").value.trim(), variant: "", creator: $("bulk-creator").value.trim(), creator_url: "", cost: "", power: "", ability: "", notes: "" };
-        entry.image ||= await archive.prepareImage(entry.file);
-        await archive.save(data, entry.image, null, entry.id);
-        entry.done = true;
-        entry.image = null;
+        try {
+          const name = archive.titleFromFilename(entry.file.name);
+          entry.image ??= await archive.prepareImage(entry.file);
+          await archive.save({ name, collection, creator }, entry.image, null, entry.id);
+          entry.done = true;
+          entry.image = null;
+        } catch (error) {
+          const item = document.createElement("li");
+          item.textContent = entry.file.name + " — " + error.message;
+          errors.append(item);
+          errors.hidden = false;
+          if (!archive.hasSession()) break;
+        }
       }
-      report.textContent = "Published " + bulkQueue.length + (bulkQueue.length === 1 ? " card." : " cards.");
-      bulkQueue = [];
-      $("bulk-form").reset();
-      $("bulk-submit").textContent = "Upload selected cards";
-      await loadCards();
-    } catch (error) {
       const published = bulkQueue.filter(entry => entry.done).length;
-      report.textContent = published + " published. Upload stopped. " + error.message;
-      $("bulk-submit").textContent = "Resume upload";
-      await loadCards().catch(() => {});
+      const remaining = bulkQueue.length - published;
+      report.textContent = published + " published." + (remaining ? " " + remaining + " still to upload." : "");
+      $("bulk-submit").textContent = remaining ? "Retry remaining files" : "Upload selected cards";
+      if (!remaining) {
+        bulkQueue = [];
+        $("bulk-form").reset();
+      }
+      if (!archive.hasSession()) {
+        showLogin();
+        showStatus("Sign in again to resume the batch.", true);
+      } else {
+        await loadCards().catch(() => showStatus("Reload the page to refresh the published cards list.", true));
+      }
     } finally {
       bulkRunning = false;
       dashboard.inert = false;
@@ -265,8 +286,10 @@
   });
   async function initialize() {
     $("local-note").hidden = archive.online;
-    if (archive.online && !await archive.isOwner()) { showLogin(); return; }
-    try { await showDashboard(); }
+    try {
+      if (archive.online && !await archive.isOwner()) { showLogin(); return; }
+      await showDashboard();
+    }
     catch (error) { if (archive.online) showLogin(); showStatus(error.message, true); }
   }
   void initialize();
