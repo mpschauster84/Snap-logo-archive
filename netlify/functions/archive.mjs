@@ -52,9 +52,9 @@ async function readJson(request) {
   try { return JSON.parse(text); } catch { throw new RequestError('The request could not be read.'); }
 }
 function normalizeFolder(path, mine) {
-  const root = mine ? 'my cards' : 'guest creators';
+  const roots = mine ? ['my cards'] : ['guest creators', 'highlighted creators'];
   const parts = path.split('>').map(part => part.trim()).filter(Boolean);
-  if (parts[0]?.toLowerCase() === root) parts.shift();
+  if (roots.includes(parts[0]?.toLowerCase())) parts.shift();
   const normalized = parts.join(' > ');
   if (normalized.length > fields.collection) throw new RequestError('Keep the folder path under 300 characters.');
   return normalized;
@@ -107,6 +107,43 @@ async function addFolder(request) {
   await changeList('folders', folders => folders.some(item => item.mine === mine &&
     item.collection.normalize('NFC').toLowerCase() === collection.normalize('NFC').toLowerCase()) ?
     folders : [...folders, { mine, collection }]);
+  return json({});
+}
+async function saveProfile(request) {
+  const body = await readJson(request);
+  const mine = body?.mine;
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  if (typeof mine !== 'boolean' || (!mine && (!name || name.length > fields.creator))) {
+    throw new RequestError('Choose My Cards or enter a creator name up to 150 characters.');
+  }
+  const key = mine ? 'owner' : name.normalize('NFC').toLowerCase();
+  const upload = body.upload;
+  if (!idPattern.test(upload?.id || '') || upload.count !== 1) throw new RequestError('Choose an image up to 2 MB.');
+  const current = (await readList('profiles')).data.find(item => item.key === key);
+  if (current?.upload_id === upload.id) return json({});
+  if ((current?.updated_at || null) !== (body.expected || null)) {
+    throw new RequestError('This creator image changed. Reload and try again.', 409);
+  }
+  const temp = 'uploads/' + upload.id + '/0';
+  const part = await store().get(temp, { type: 'arrayBuffer' });
+  if (!part) throw new RequestError('The image upload is incomplete. Choose the file again.');
+  const bytes = Buffer.from(part);
+  if (!bytes.length || bytes.length > CHUNK_SIZE) throw new RequestError('Choose an image up to 2 MB.');
+  const mime = format(bytes);
+  const image_path = 'images/creator_' + randomUUID() + '/' + upload.id;
+  const original_name = String(upload.name || 'creator').replace(/[\x00-\x1f\x7f\\/"]/g, '_').slice(0, 180).toWellFormed();
+  const row = { key, name: mine ? (name || 'My Cards') : name, mine, image_path, mime_type: mime,
+    original_name, upload_id: upload.id, updated_at: randomUUID() };
+  await store().set(image_path, bytes, { metadata: { contentType: mime, filename: original_name } });
+  await changeList('profiles', items => {
+    const latest = items.find(item => item.key === key);
+    if (latest?.upload_id === upload.id) return items;
+    if ((latest?.updated_at || null) !== (current?.updated_at || null)) {
+      throw new RequestError('This creator image changed. Reload and try again.', 409);
+    }
+    return [...items.filter(item => item.key !== key), row];
+  });
+  await Promise.all([temp, current?.image_path].filter(Boolean).map(path => store().delete(path))).catch(console.error);
   return json({});
 }
 function format(bytes) {
@@ -201,10 +238,12 @@ export default async function handler(request) {
     }
     if (path === '/cards' && request.method === 'GET') return json((await readList('catalog')).data);
     if (path === '/folders' && request.method === 'GET') return json((await readList('folders')).data);
+    if (path === '/profiles' && request.method === 'GET') return json((await readList('profiles')).data);
     const image = path.match(/^\/media\/(.+)$/);
     if (image && ['GET', 'HEAD'].includes(request.method)) return await media(request, image[1]);
     authorize(request);
     if (path === '/folders' && request.method === 'POST') return await addFolder(request);
+    if (path === '/profiles' && request.method === 'POST') return await saveProfile(request);
     const chunk = path.match(/^\/uploads\/([a-zA-Z0-9_-]{1,80})\/([0-5])$/);
     if (chunk && request.method === 'PUT') {
       if (Number(request.headers.get('Content-Length')) > CHUNK_SIZE) throw new RequestError('The upload part is too large.', 413);

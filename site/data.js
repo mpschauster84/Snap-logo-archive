@@ -15,7 +15,7 @@
   const searchTerms = value => normalized(value).split(/\s+/).filter(Boolean);
   const folderParts = value => String(value || "").split(">").map(part => part.trim()).filter(Boolean);
   const folderKey = part => part.normalize("NFC").toLowerCase();
-  const sectionName = mine => mine === true ? "My Cards" : "Guest Creators";
+  const sectionName = mine => mine === true ? "My Cards" : "Highlighted Creators";
   function folderPath(item) {
     return [sectionName(item.mine), ...folderParts(item.collection)];
   }
@@ -27,7 +27,7 @@
     const abilities = searchTerms(ability);
     return items.filter(item => {
       if (collection && item.collection !== collection) return false;
-      if (creator && item.creator !== creator) return false;
+      if (creator && (item.creator || "Uncredited") !== creator) return false;
       if (cost && String(item.cost ?? "") !== cost) return false;
       if (folder.length && !inFolder(folderPath(item), folder)) return false;
       const abilityText = normalized(item.ability);
@@ -90,6 +90,21 @@
   }
   async function list() { return request("/cards"); }
   async function listFolders() { return request("/folders"); }
+  async function listProfiles() { return request("/profiles"); }
+  async function saveProfile(name, mine, file, existing) {
+    if (!Object.hasOwn(allowedTypes, file.type) || !file.size || file.size > 2 * 1024 * 1024) {
+      throw new Error("Choose a PNG, JPG, WebP, GIF, or AVIF image up to 2 MB.");
+    }
+    const uploadId = crypto.randomUUID();
+    await request("/uploads/" + uploadId + "/0", {
+      method: "PUT", body: file, headers: { "Content-Type": "application/octet-stream" },
+    });
+    await request("/profiles", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, mine, expected: existing?.updated_at || null,
+        upload: { id: uploadId, count: 1, name: file.name } }),
+    });
+  }
   async function addFolder(mine, collection) {
     return request("/folders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mine, collection }) });
   }
@@ -137,7 +152,7 @@
   }
   window.archive = {
     online, arrange, mergeCards, safeLink, imageUrl, downloadUrl, prepareImage, titleFromFilename,
-    folderParts, folderKey, folderPath, inFolder, sectionName, list, listFolders, addFolder,
+    folderParts, folderKey, folderPath, inFolder, sectionName, list, listFolders, listProfiles, saveProfile, addFolder,
     readStarters, save, remove, beginSession, endSession, isOwner, hasSession: () => signedIn,
   };
 })();

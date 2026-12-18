@@ -9,9 +9,12 @@
   const status = $("admin-status");
   const confirm = $("confirm");
   const folderForm = $("folder-form");
+  const profileForm = $("profile-form");
   const fields = ["name", "character", "collection", "variant", "creator", "creator_url", "cost", "power", "ability", "notes"];
   let cards = [];
   let folders = [];
+  let profiles = [];
+  let profilePreviewUrl;
   let starterCards = [];
   let current = null;
   let draftId;
@@ -51,6 +54,29 @@
   function refreshFolderOptions() {
     fillFolderOptions($("bulk-section"), $("bulk-folders"));
     fillFolderOptions($("editor-section"), $("editor-folders"));
+  }
+  function selectedProfile() {
+    const mine = $("profile-section").value === "mine";
+    const key = mine ? "owner" : $("profile-name").value.trim().normalize("NFC").toLowerCase();
+    return profiles.find(item => item.key === key);
+  }
+  function refreshProfile() {
+    const mine = $("profile-section").value === "mine";
+    $("profile-name-label").hidden = mine;
+    $("profile-name").required = !mine;
+    if (profilePreviewUrl) URL.revokeObjectURL(profilePreviewUrl);
+    const file = $("profile-file").files[0];
+    profilePreviewUrl = file?.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
+    const current = selectedProfile();
+    const holder = $("profile-preview");
+    holder.replaceChildren();
+    holder.hidden = !(profilePreviewUrl || current?.image_path);
+    if (!holder.hidden) {
+      const img = new Image();
+      img.src = profilePreviewUrl || archive.imageUrl(current);
+      img.alt = "Creator gallery image preview";
+      holder.append(img);
+    }
   }
   function updateEditor(item = null) {
     current = item;
@@ -118,10 +144,14 @@
     }
   }
   async function loadCards() {
-    const [next, savedFolders] = await Promise.all([archive.list(), archive.listFolders().catch(() => folders)]);
+    const [next, savedFolders, savedProfiles] = await Promise.all([archive.list(), archive.listFolders().catch(() => folders), archive.listProfiles()]);
     if (!current) archive.clearImageUrls?.();
     cards = next;
     folders = savedFolders;
+    profiles = savedProfiles;
+    const names = [...new Set([...cards.filter(item => item.mine !== true).map(item => item.creator || "Uncredited"), ...profiles.filter(item => !item.mine).map(item => item.name)])].sort();
+    $("profile-names").replaceChildren(...names.map(name => new Option(name, name)));
+    refreshProfile();
     refreshFolderOptions();
     const added = new Set(cards.map(item => item.id));
     const hasStarters = starterCards.some(item => !added.has(item.id));
@@ -176,6 +206,25 @@
     showPreview(previewUrl || (current ? archive.imageUrl(current, true) : ""));
     const name = editor.elements.namedItem("name");
     if (selected && !current && !name.value.trim()) name.value = archive.titleFromFilename(selected.name);
+  });
+  $("profile-section").addEventListener("change", refreshProfile);
+  $("profile-name").addEventListener("input", refreshProfile);
+  $("profile-file").addEventListener("change", refreshProfile);
+  profileForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const mine = $("profile-section").value === "mine";
+    const name = mine ? "My Cards" : $("profile-name").value.trim();
+    const chosen = $("profile-file").files[0];
+    const previous = selectedProfile();
+    void mutate(async () => {
+      await archive.saveProfile(name, mine, chosen, previous);
+      profileForm.reset();
+      refreshProfile();
+      return "Saved the gallery image for " + name + ".";
+    }, (message, error = false) => {
+      $("profile-status").textContent = message;
+      $("profile-status").dataset.error = String(error);
+    });
   });
   $("cancel").addEventListener("click", () => { updateEditor(); $("form-title").focus(); });
   $("admin-query").addEventListener("input", renderList);

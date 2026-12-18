@@ -12,10 +12,13 @@ A dark, responsive gallery for custom card art, transparent PNGs, card text, var
 ## Publish and organize cards
 
 1. Open `/admin.html` on the new site and sign in with the owner password.
-2. To create a folder before uploading, use **Create a folder**. Choose **My Cards** or **Guest Creators** and type a path such as `Marvel > Avengers`. Visitors can click each level of the path. You can also type the path directly when adding or editing a card.
-3. Upload a batch or a single image. New cards go to **My Cards** by default. To publish guest work, select **Guest Creators** and enter the guest’s name in **Creator**. Edit individual cards to add **Cost**, **Power**, **Ability text**, variants, and creator links.
+2. To create a folder before uploading, use **Create a folder**. Choose **My Cards** or **Highlighted Creators** and type a path such as `Marvel > Avengers`. Visitors can click each level of the path. You can also type the path directly when adding or editing a card.
+3. Upload a batch or a single image. New cards go to **My Cards** by default. To publish another creator’s work, select **Highlighted Creators** and enter their name in **Creator**. Edit individual cards to add **Cost**, **Power**, **Ability text**, variants, and creator links.
+4. In **Creator gallery images**, choose **My Cards** to upload your own image, or **Highlighted creator** and enter the same creator name used on their cards. Images can be PNG, JPG, WebP, GIF, or AVIF up to 2 MB. Repeating the same creator name replaces that image.
 
-The homepage showcases My Cards first and Guest Creators below. Visitors can combine general search with Creator, Cost, and Ability filters, either across all cards or inside a folder. The Cost and Ability filters use the information entered in the studio.
+The homepage features one card per day, shows My Cards, and presents Highlighted Creators with an image and creator name. The daily selection changes by UTC date and is the same for all visitors on that date. Clicking a creator leads to their cards and their folder paths, where seasons or sets can be browsed. Uploaded creator images appear on the tiles; until one is uploaded, the latest card image is used. Add a creator name to each highlighted card so the gallery can group their work.
+
+The full card search is at `/gallery.html`. Visitors can combine general search with Creator, Cost, and Ability filters, either across all cards or inside a folder. The Cost and Ability filters use the information entered in the studio. Existing links to cards on the homepage redirect to the new gallery page.
 
 The studio takes PNG, JPG, WebP, GIF, and AVIF files up to 12 MB. It uses filenames as starting titles and lists any files that need to be retried. The gallery uses smaller transparent WebP previews for browsing and keeps folders, card details, and original images in Netlify Blobs across site-code deployments.
 

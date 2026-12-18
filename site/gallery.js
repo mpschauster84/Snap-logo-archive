@@ -59,12 +59,12 @@
     for (const value of values) select.add(new Option(select === costFilter ? value + " Cost" : value, value));
   }
   function fillFilters() {
-    addOptions(creatorFilter, [...new Set(rows.map(item => item.creator).filter(Boolean))].sort(), "Everyone");
+    addOptions(creatorFilter, [...new Set(rows.map(item => item.creator || "Uncredited"))].sort(), "Everyone");
     const costs = [...new Set(rows.map(item => String(item.cost ?? "")).filter(Boolean))];
     addOptions(costFilter, costs.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), "Any cost");
   }
   function filterLink(key, value) {
-    const url = new URL(location.pathname, location.origin);
+    const url = new URL("./gallery.html", location.href);
     url.searchParams.set(key, value);
     url.hash = "collection";
     return url.href;
@@ -72,16 +72,22 @@
   function readFilters() {
     const params = new URLSearchParams(location.search);
     folder = archive.folderParts(params.get("folder"));
+    if (folder[0] === "Guest Creators") folder[0] = "Highlighted Creators";
     collection = folder.length ? "" : params.get("collection") || "";
     query.value = params.get("q") || "";
     abilityFilter.value = params.get("ability") || "";
     creatorFilter.value = params.get("creator") || "";
+    if (creatorFilter.value && !folder.length && !params.has("collection")) {
+      const creatorCards = rows.filter(item => (item.creator || "Uncredited") === creatorFilter.value);
+      if (creatorCards.length && creatorCards.every(item => item.mine !== true)) folder = ["Highlighted Creators"];
+      if (creatorCards.length && creatorCards.every(item => item.mine === true)) folder = ["My Cards"];
+    }
     costFilter.value = params.get("cost") || "";
     order.value = params.get("sort") || "mine";
     if (!order.value) order.value = "mine";
   }
   function updateFilters() {
-    const url = new URL(location.href);
+    const url = new URL("./gallery.html", location.href);
     const filters = {
       q: query.value.trim(), ability: abilityFilter.value.trim(), creator: creatorFilter.value,
       cost: costFilter.value, sort: order.value === "mine" ? "" : order.value, collection,
@@ -94,7 +100,7 @@
     render();
   }
   function folderLink(path) {
-    const url = new URL(location.href);
+    const url = new URL("./gallery.html", location.href);
     url.searchParams.delete("collection");
     if (path.length) url.searchParams.set("folder", path.join(" > "));
     else url.searchParams.delete("folder");
@@ -114,7 +120,8 @@
     const crumbs = folder.map((part, i) => folderItem(folder.slice(0, i + 1), part, i === folder.length - 1));
     $("folder-breadcrumbs").replaceChildren(folderItem([], "All cards", !folder.length && !collection), ...crumbs);
     const children = new Map();
-    for (const path of folders) {
+    const visibleFolders = creatorFilter.value ? rows.filter(item => (item.creator || "Uncredited") === creatorFilter.value).map(archive.folderPath) : folders;
+    for (const path of visibleFolders) {
       if (path.length <= folder.length || !archive.inFolder(path, folder)) continue;
       const child = path[folder.length];
       const key = archive.folderKey(child);
@@ -124,15 +131,6 @@
     list.hidden = children.size === 0;
     list.replaceChildren(...[...children.values()].map(child => folderItem([...folder, child], child)));
   }
-  function renderFeatured() {
-    const newest = archive.arrange(rows);
-    const mine = newest.filter(item => item.mine === true);
-    const guests = newest.filter(item => item.mine !== true);
-    $("featured").hidden = mine.length === 0;
-    $("featured-grid").replaceChildren(...mine.slice(0, 4).map(makeCard));
-    $("guest-featured").hidden = guests.length === 0;
-    $("guest-grid").replaceChildren(...guests.slice(0, 4).map(makeCard));
-  }
   function render() {
     const matches = archive.arrange(rows, {
       query: query.value, collection, creator: creatorFilter.value, cost: costFilter.value,
@@ -140,7 +138,7 @@
     });
     const filtered = Boolean(query.value.trim() || collection || creatorFilter.value || costFilter.value || abilityFilter.value.trim());
     $("count").textContent = matches.length + (matches.length === 1 ? " card" : " cards");
-    $("collection-title").textContent = folder.at(-1) || collection || (creatorFilter.value ? "Cards by " + creatorFilter.value : "Browse the cards");
+    $("collection-title").textContent = folder.length > 1 ? folder.at(-1) : creatorFilter.value ? creatorFilter.value : folder.at(-1) || collection || "Explore cards";
     $("clear").hidden = !filtered;
     empty.hidden = Boolean(matches.length);
     empty.textContent = filtered ? "No cards match those filters." : folder.length ? "No cards in this folder yet." : "No cards have been published yet.";
@@ -228,7 +226,6 @@
     folders = [...roots, ...(savedFolders.status === "fulfilled" ? savedFolders.value : []), ...rows].map(archive.folderPath);
     fillFilters();
     readFilters();
-    renderFeatured();
     render();
     syncDetails();
     if (live.status === "rejected") {

@@ -1,90 +1,38 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#080b12">
-  <meta name="description" content="A showcase of custom Marvel Snap-inspired cards, variants, and creator designs.">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark"><meta name="theme-color" content="#080b12">
+  <meta name="description" content="Original custom Marvel SNAP cards by Matthew and highlighted creators.">
   <title>Snap Card Showcase</title>
-  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./data.js" defer></script>
-  <script src="./gallery.js" defer></script>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
+  <script src="./data.js" defer></script><script src="./home.js" defer></script>
 </head>
 <body>
-  <header class="top">
-    <div class="wrap top-inner">
-      <a class="brand" href="./"><img src="./assets/mark.svg" alt="" width="36" height="36"><span>SNAP CARD SHOWCASE</span></a>
-      <a class="top-link" href="./admin.html">Creator sign in <span aria-hidden="true">↗</span></a>
-    </div>
-  </header>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="./"><img src="./assets/mark.svg" alt="" width="36" height="36"><span>SNAP CARD SHOWCASE</span></a>
+    <nav class="site-nav" aria-label="Main navigation"><a href="./" aria-current="page">Home</a><a href="./gallery.html">Explore cards</a><a href="./admin.html">Creator studio</a></nav>
+  </div></header>
   <main>
-    <section class="hero wrap" aria-labelledby="page-title">
-      <div class="hero-copy">
-        <h1 id="page-title">Cards made<br>to <em>snap.</em></h1>
-        <p class="hero-subtitle">Custom Marvel SNAP cards, alternate designs, and new abilities from my collection and friends.</p>
-        <a class="hero-action" href="#collection">Explore the collection <span aria-hidden="true">↓</span></a>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="hero-card hero-card-back"><span>∞</span></div>
-        <div class="hero-card hero-card-front"><span class="card-gem">✦</span></div>
-        <span class="hero-spark spark-a">✦</span><span class="hero-spark spark-b">✧</span>
-      </div>
-    </section>
+    <section class="hero wrap" aria-labelledby="page-title"><div class="hero-copy">
+      <h1 id="page-title">Cards made<br>to <em>snap.</em></h1>
+      <p class="hero-subtitle">Original card designs, seasons, and the people who made them.</p>
+      <a class="hero-action" href="./gallery.html">Explore every card <span aria-hidden="true">↗</span></a>
+    </div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-card hero-card-back"><span>∞</span></div><div class="hero-card hero-card-front"><span class="card-gem">✦</span></div></div></section>
 
-    <section class="featured wrap" id="featured" aria-labelledby="featured-title" hidden>
-      <div class="section-heading">
-        <h2 id="featured-title">My Cards</h2>
-        <a class="text-button" id="featured-link" href="?folder=My+Cards#collection">View all my cards</a>
-      </div>
-      <div id="featured-grid" class="grid"></div>
+    <section id="daily" class="featured wrap" hidden aria-labelledby="daily-title">
+      <div class="section-heading"><h2 id="daily-title">Card of the day</h2><span class="section-kicker" id="daily-date"></span></div>
+      <div id="daily-card" class="daily-card"></div>
     </section>
-
-    <section class="featured wrap" id="guest-featured" aria-labelledby="guest-title" hidden>
-      <div class="section-heading">
-        <h2 id="guest-title">Guest Creators</h2>
-        <a class="text-button" href="?folder=Guest+Creators#collection">View guest cards</a>
-      </div>
-      <div id="guest-grid" class="grid"></div>
+    <section class="featured wrap" aria-labelledby="my-title"><div class="section-heading"><h2 id="my-title">My Cards</h2><a class="text-button" href="./gallery.html?folder=My+Cards#collection">Browse my cards</a></div>
+      <div id="my-collections" class="collection-tiles"></div>
+      <div id="my-preview" class="grid" hidden></div>
     </section>
-
-    <section class="collection wrap" id="collection" aria-label="Card collection">
-      <div class="section-heading">
-        <h2 id="collection-title" tabindex="-1">Browse the cards</h2>
-      </div>
-      <nav class="folder-nav" id="folder-nav" aria-label="Card folders" hidden>
-        <ol id="folder-breadcrumbs" class="folder-breadcrumbs"></ol>
-        <ul id="folder-children" class="folder-children"></ul>
-      </nav>
-      <div class="toolbar">
-        <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.5 15.5 4 4"/></svg><input id="query" type="search" placeholder="Search cards, characters, abilities…" aria-label="Search cards"></label>
-        <label class="search ability-search"><span>Ability</span><input id="ability-filter" type="search" placeholder="e.g. On Reveal" aria-label="Filter by ability"></label>
-        <label class="filter"><span>Creator</span><select id="creator-filter" aria-label="Filter by creator"><option value="">Everyone</option></select></label>
-        <label class="filter"><span>Cost</span><select id="cost-filter" aria-label="Filter by cost"><option value="">Any cost</option></select></label>
-        <label class="filter sort-filter"><span>Sort</span><select id="order" aria-label="Sort cards"><option value="mine">My Cards first</option><option value="new">Newest</option><option value="az">A–Z</option><option value="za">Z–A</option></select></label>
-      </div>
-      <div class="results"><p id="count" aria-live="polite">Loading cards…</p><button class="text-button" type="button" id="clear" hidden>Clear filters</button></div>
-      <div id="grid" class="grid"></div>
-      <div id="empty" class="empty" hidden></div>
-      <noscript>Enable JavaScript to browse the collection.</noscript>
+    <section class="featured wrap" aria-labelledby="creators-title"><div class="section-heading"><h2 id="creators-title">Highlighted Creators</h2></div>
+      <div id="creators" class="creator-gallery"></div>
     </section>
+    <p id="home-status" class="wrap home-status" role="status"></p>
   </main>
   <footer class="foot"><div class="wrap foot-inner"><a class="brand" href="./">SNAP CARD SHOWCASE</a><span>Fan-made creations. Not affiliated with Marvel or Second Dinner.</span></div></footer>
-
-  <dialog id="details" aria-labelledby="detail-title">
-    <form method="dialog" class="dialog-header"><button type="submit" class="close" aria-label="Close card details">×</button></form>
-    <div id="detail-image" class="image-well detail-well"></div>
-    <div class="detail-body">
-      <p id="detail-kicker" class="detail-kicker" hidden></p>
-      <div class="detail-title-row"><h2 id="detail-title"></h2><p id="detail-stats" class="stats" hidden></p></div>
-      <p id="detail-ability" class="ability" hidden></p>
-      <p id="detail-meta" class="detail-meta" hidden></p>
-      <p id="detail-notes" class="notes" hidden></p>
-      <div class="actions"><a class="button primary" id="download" download>Download card <span class="download-arrow" aria-hidden="true"></span></a><button class="button" id="copy" type="button">Copy link</button></div>
-      <p class="feedback" id="copy-status" role="status"></p>
-    </div>
-  </dialog>
 </body>
 </html>

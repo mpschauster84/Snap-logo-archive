@@ -12,7 +12,7 @@
   <script src="./admin.js" defer></script>
 </head>
 <body>
-  <header class="top"><div class="wrap top-inner"><a class="brand" href="./"><img src="./assets/mark.svg" alt="" width="34" height="34"><span>SNAP CARD SHOWCASE</span></a><a class="top-link" href="./">View public gallery <span aria-hidden="true">↗</span></a></div></header>
+  <header class="top"><div class="wrap top-inner"><a class="brand" href="./"><img src="./assets/mark.svg" alt="" width="34" height="34"><span>SNAP CARD SHOWCASE</span></a><nav class="site-nav" aria-label="Main navigation"><a href="./">Home</a><a href="./gallery.html">Explore cards</a><a href="./admin.html" aria-current="page">Creator studio</a></nav></div></header>
   <main class="wrap dashboard">
     <div class="admin-intro"><h1>Creator studio<span>.</span></h1><button class="button" type="button" id="sign-out" hidden>Sign out</button></div>
     <div id="local-note" class="notice" hidden>Preview mode. Changes are saved only in this browser.</div>
@@ -25,12 +25,25 @@
       <button class="button primary" type="submit">Sign in</button>
     </form>
     <div class="admin-layout" id="dashboard" hidden>
+      <form id="profile-form" class="panel profile-panel">
+        <h2>Creator gallery images</h2>
+        <p>Choose an image for your My Cards tile or a highlighted creator. Match the creator name on their cards so visitors can find them.</p>
+        <div class="fields">
+          <label>Who is this for?<select id="profile-section" name="section"><option value="mine">My Cards</option><option value="guest">Highlighted creator</option></select></label>
+          <label id="profile-name-label" hidden>Creator name<input id="profile-name" name="name" maxlength="150" list="profile-names" placeholder="Name used on their cards"></label>
+        </div>
+        <datalist id="profile-names"></datalist>
+        <label class="file-zone">Gallery image<input id="profile-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" required><small>PNG, JPG, WebP, GIF, or AVIF up to 2 MB.</small></label>
+        <div id="profile-preview" class="image-well file-preview" hidden></div>
+        <button class="button primary" type="submit">Save creator image</button>
+        <p id="profile-status" class="feedback" role="status" aria-live="polite"></p>
+      </form>
       <form id="bulk-form" class="panel bulk-panel">
         <h2>Upload a batch</h2>
         <p>Choose multiple card images and give them a shared folder and creator. Card titles come from filenames.</p>
         <label class="file-zone">Card images<input id="bulk-files" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif" required><small>PNG, JPG, WebP, GIF, or AVIF up to 12 MB each. Transparent PNGs keep their transparency.</small></label>
         <div class="fields">
-          <label>Showcase section<select id="bulk-section"><option value="mine">My Cards</option><option value="guest">Guest Creators</option></select></label>
+          <label>Showcase section<select id="bulk-section"><option value="mine">My Cards</option><option value="guest">Highlighted Creators</option></select></label>
           <label>Folder <span class="optional">(optional)</span><input id="bulk-collection" maxlength="300" list="bulk-folders" placeholder="Marvel > Avengers"></label>
           <label>Creator <span class="optional">(optional)</span><input id="bulk-creator" maxlength="150" placeholder="Name shown on the gallery"></label>
         </div>
@@ -42,7 +55,7 @@
       <form id="folder-form" class="panel folder-panel">
         <h2>Create a folder</h2>
         <div class="fields">
-          <label>Showcase section<select name="section"><option value="mine">My Cards</option><option value="guest">Guest Creators</option></select></label>
+          <label>Showcase section<select name="section"><option value="mine">My Cards</option><option value="guest">Highlighted Creators</option></select></label>
           <label>Folder path<input name="path" maxlength="300" placeholder="Marvel > Avengers" aria-describedby="folder-guide" required></label>
         </div>
         <p id="folder-guide">Use <strong>&gt;</strong> between levels. For example, <strong>Marvel &gt; Avengers</strong> creates Avengers inside Marvel.</p>
@@ -55,7 +68,7 @@
         <div id="file-preview" class="image-well file-preview" hidden></div>
         <label>Card title<input name="name" maxlength="100" placeholder="e.g. Vampire Jubilee" required></label>
         <div class="fields">
-          <label>Showcase section<select name="section" id="editor-section"><option value="mine">My Cards</option><option value="guest">Guest Creators</option></select></label>
+          <label>Showcase section<select name="section" id="editor-section"><option value="mine">My Cards</option><option value="guest">Highlighted Creators</option></select></label>
           <label>Folder <span class="optional">(optional)</span><input name="collection" maxlength="300" list="editor-folders" placeholder="Marvel > Avengers"></label>
           <label>Character <span class="optional">(optional)</span><input name="character" maxlength="100" placeholder="e.g. Jubilee"></label>
           <label>Variant <span class="optional">(optional)</span><input name="variant" maxlength="100" placeholder="e.g. Moonlight"></label>
