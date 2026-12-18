@@ -24,12 +24,18 @@
       <div class="section-heading"><h2 id="daily-title">Card of the day</h2><span class="section-kicker" id="daily-date"></span></div>
       <div id="daily-card" class="daily-card"></div>
     </section>
-    <section class="featured wrap" aria-labelledby="my-title"><div class="section-heading"><h2 id="my-title">My Cards</h2><a class="text-button" href="./gallery.html?folder=My+Cards#collection">Browse my cards</a></div>
-      <div id="my-collections" class="collection-tiles"></div>
-      <div id="my-preview" class="grid" hidden></div>
-    </section>
-    <section class="featured wrap" aria-labelledby="creators-title"><div class="section-heading"><h2 id="creators-title">Highlighted Creators</h2></div>
-      <div id="creators" class="creator-gallery"></div>
+    <section class="featured wrap" aria-labelledby="browse-title">
+      <div class="section-heading"><h2 id="browse-title">Browse galleries</h2></div>
+      <div class="collection-tiles">
+        <a class="creator-tile" href="./gallery.html?folder=My+Cards#collection">
+          <span class="creator-icon image-well" id="owner-icon" aria-hidden="true">MC</span>
+          <span class="tile-caption"><strong>My Cards</strong></span>
+        </a>
+        <a class="creator-tile" href="./gallery.html?folder=Highlighted+Creators#collection">
+          <span class="creator-icon image-well" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="9" r="4"/><path d="M4 25v-3a8 8 0 0 1 16 0v3H4ZM22 5a4 4 0 0 1 0 8m2 3a7 7 0 0 1 4 6v3h-4"/></svg></span>
+          <span class="tile-caption"><strong>Highlighted Creators</strong></span>
+        </a>
+      </div>
     </section>
     <p id="home-status" class="wrap home-status" role="status"></p>
   </main>

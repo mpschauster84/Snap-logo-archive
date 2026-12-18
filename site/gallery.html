@@ -22,20 +22,21 @@
   <main>
     <section class="collection wrap" id="collection" aria-label="Card collection">
       <div class="section-heading">
-        <h2 id="collection-title" tabindex="-1">Browse the cards</h2>
+        <h2 id="collection-title" tabindex="-1">Browse galleries</h2>
       </div>
       <nav class="folder-nav" id="folder-nav" aria-label="Card folders" hidden>
         <ol id="folder-breadcrumbs" class="folder-breadcrumbs"></ol>
         <ul id="folder-children" class="folder-children"></ul>
       </nav>
-      <div class="toolbar">
+      <div id="directory" hidden></div>
+      <div id="card-toolbar" class="toolbar" hidden>
         <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.5 15.5 4 4"/></svg><input id="query" type="search" placeholder="Search cards, characters, abilities…" aria-label="Search cards"></label>
         <label class="search ability-search"><span>Ability</span><input id="ability-filter" type="search" placeholder="e.g. On Reveal" aria-label="Filter by ability"></label>
         <label class="filter"><span>Creator</span><select id="creator-filter" aria-label="Filter by creator"><option value="">Everyone</option></select></label>
         <label class="filter"><span>Cost</span><select id="cost-filter" aria-label="Filter by cost"><option value="">Any cost</option></select></label>
         <label class="filter sort-filter"><span>Sort</span><select id="order" aria-label="Sort cards"><option value="mine">My Cards first</option><option value="new">Newest</option><option value="az">A–Z</option><option value="za">Z–A</option></select></label>
       </div>
-      <div class="results"><p id="count" aria-live="polite">Loading cards…</p><button class="text-button" type="button" id="clear" hidden>Clear filters</button></div>
+      <div class="results"><p id="count" aria-live="polite">Loading…</p><button class="text-button" type="button" id="clear" hidden>Clear filters</button></div>
       <div id="grid" class="grid"></div>
       <div id="empty" class="empty" hidden></div>
       <noscript>Enable JavaScript to browse the collection.</noscript>

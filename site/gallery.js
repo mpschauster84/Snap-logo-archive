@@ -9,10 +9,22 @@
   const order = $("order");
   const grid = $("grid");
   const empty = $("empty");
+  const clear = $("clear");
+  const results = $("count").parentElement;
+  const directory = $("directory");
+  const params = new URLSearchParams(location.search);
+  const myCards = archive.sectionName(true);
+  const highlighted = archive.sectionName(false);
+  const folder = archive.folderParts(params.get("folder"));
+  if (archive.folderKey(folder[0] || "") === "guest creators") folder[0] = highlighted;
+  const inHighlighted = archive.inFolder(folder, [highlighted]);
+  const creatorScope = inHighlighted ? params.get("creator") || "" : "";
+  const creatorDirectory = inHighlighted && folder.length === 1 && !creatorScope;
+  const direct = params.get("view") === "unfiled";
   let rows = [];
   let folders = [];
-  let folder = [];
-  let collection = "";
+  let profiles = [];
+  let collection = folder.length ? "" : params.get("collection") || "";
 
   function element(tag, className, content) {
     const el = document.createElement(tag);
@@ -59,29 +71,26 @@
     for (const value of values) select.add(new Option(select === costFilter ? value + " Cost" : value, value));
   }
   function fillFilters() {
-    addOptions(creatorFilter, [...new Set(rows.map(item => item.creator || "Uncredited"))].sort(), "Everyone");
+    const names = new Map(rows.map(item => [archive.folderKey(archive.creatorName(item)), archive.creatorName(item)]));
+    if (creatorScope) names.set(archive.folderKey(creatorScope), creatorScope);
+    addOptions(creatorFilter, [...names.values()].sort(), "Everyone");
+    creatorFilter.disabled = Boolean(creatorScope);
     const costs = [...new Set(rows.map(item => String(item.cost ?? "")).filter(Boolean))];
     addOptions(costFilter, costs.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), "Any cost");
   }
-  function filterLink(key, value) {
+  function galleryLink(path = [], creator = "", view = "") {
     const url = new URL("./gallery.html", location.href);
-    url.searchParams.set(key, value);
+    if (path.length) url.searchParams.set("folder", path.join(" > "));
+    if (creator) url.searchParams.set("creator", creator);
+    if (view) url.searchParams.set("view", view);
     url.hash = "collection";
     return url.href;
   }
   function readFilters() {
-    const params = new URLSearchParams(location.search);
-    folder = archive.folderParts(params.get("folder"));
-    if (folder[0] === "Guest Creators") folder[0] = "Highlighted Creators";
-    collection = folder.length ? "" : params.get("collection") || "";
     query.value = params.get("q") || "";
     abilityFilter.value = params.get("ability") || "";
-    creatorFilter.value = params.get("creator") || "";
-    if (creatorFilter.value && !folder.length && !params.has("collection")) {
-      const creatorCards = rows.filter(item => (item.creator || "Uncredited") === creatorFilter.value);
-      if (creatorCards.length && creatorCards.every(item => item.mine !== true)) folder = ["Highlighted Creators"];
-      if (creatorCards.length && creatorCards.every(item => item.mine === true)) folder = ["My Cards"];
-    }
+    const creator = params.get("creator") || "";
+    creatorFilter.value = [...creatorFilter.options].find(option => archive.folderKey(option.value) === archive.folderKey(creator))?.value || "";
     costFilter.value = params.get("cost") || "";
     order.value = params.get("sort") || "mine";
     if (!order.value) order.value = "mine";
@@ -89,7 +98,7 @@
   function updateFilters() {
     const url = new URL("./gallery.html", location.href);
     const filters = {
-      q: query.value.trim(), ability: abilityFilter.value.trim(), creator: creatorFilter.value,
+      q: query.value.trim(), ability: abilityFilter.value.trim(), creator: creatorScope || creatorFilter.value,
       cost: costFilter.value, sort: order.value === "mine" ? "" : order.value, collection,
     };
     for (const [key, value] of Object.entries(filters)) {
@@ -99,51 +108,119 @@
     history.replaceState(null, "", url);
     render();
   }
-  function folderLink(path) {
-    const url = new URL("./gallery.html", location.href);
-    url.searchParams.delete("collection");
-    if (path.length) url.searchParams.set("folder", path.join(" > "));
-    else url.searchParams.delete("folder");
-    url.hash = "collection";
-    return url.href;
-  }
-  function folderItem(path, name, current = false) {
+  function folderItem(name, href) {
     const item = element("li");
-    const label = element(current ? "span" : "a", "folder-link", name);
-    if (current) label.setAttribute("aria-current", "page");
-    else label.href = folderLink(path);
+    const label = element(href ? "a" : "span", "folder-link", name);
+    if (href) label.href = href;
+    else label.setAttribute("aria-current", "page");
     item.append(label);
     return item;
   }
-  function renderFolders() {
-    $("folder-nav").hidden = !folders.length && !folder.length;
-    const crumbs = folder.map((part, i) => folderItem(folder.slice(0, i + 1), part, i === folder.length - 1));
-    $("folder-breadcrumbs").replaceChildren(folderItem([], "All cards", !folder.length && !collection), ...crumbs);
+  function childFolders(paths) {
     const children = new Map();
-    const visibleFolders = creatorFilter.value ? rows.filter(item => (item.creator || "Uncredited") === creatorFilter.value).map(archive.folderPath) : folders;
-    for (const path of visibleFolders) {
+    for (const path of paths) {
       if (path.length <= folder.length || !archive.inFolder(path, folder)) continue;
       const child = path[folder.length];
       const key = archive.folderKey(child);
       if (!children.has(key)) children.set(key, child);
     }
+    return [...children.values()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  }
+  function renderFolders(children, showChildren) {
+    $("folder-nav").hidden = false;
+    const crumbs = [folderItem("All cards", folder.length || collection ? galleryLink() : "")];
+    if (folder.length) {
+      crumbs.push(folderItem(folder[0], folder.length > 1 || creatorScope || direct ? galleryLink([folder[0]]) : ""));
+      if (creatorScope) crumbs.push(folderItem(creatorScope, folder.length > 1 || direct ? galleryLink([highlighted], creatorScope) : ""));
+      folder.slice(1).forEach((part, i) => {
+        const path = folder.slice(0, i + 2);
+        crumbs.push(folderItem(part, path.length < folder.length || direct ? galleryLink(path, creatorScope) : ""));
+      });
+      if (direct) crumbs.push(folderItem("Unfiled cards"));
+    }
+    $("folder-breadcrumbs").replaceChildren(...crumbs);
     const list = $("folder-children");
-    list.hidden = children.size === 0;
-    list.replaceChildren(...[...children.values()].map(child => folderItem([...folder, child], child)));
+    list.hidden = !showChildren || children.length === 0;
+    list.replaceChildren(...(list.hidden ? [] : children.map(child => folderItem(child, galleryLink([...folder, child], creatorScope)))));
+  }
+  function directoryTile(name, href, subtitle, icon) {
+    const tile = element("a", "creator-tile");
+    tile.href = href;
+    const caption = element("span", "tile-caption");
+    caption.append(element("strong", "", name));
+    if (subtitle) caption.append(element("small", "", subtitle));
+    if (icon) tile.append(icon);
+    tile.append(caption);
+    return tile;
+  }
+  function creatorTiles() {
+    const creators = new Map();
+    for (const profile of profiles.filter(item => !item.mine)) {
+      creators.set(profile.key, { name: profile.name, profile, count: 0 });
+    }
+    for (const card of rows.filter(item => item.mine !== true)) {
+      const name = archive.creatorName(card);
+      const key = archive.folderKey(name);
+      if (!creators.has(key)) creators.set(key, { name, count: 0 });
+      creators.get(key).count++;
+    }
+    return [...creators.values()].sort((a, b) => a.name.localeCompare(b.name)).map(person => {
+      const icon = element("span", "creator-icon image-well");
+      icon.setAttribute("aria-hidden", "true");
+      if (person.profile) icon.append(cardImage(person.profile, true));
+      else icon.textContent = person.name.split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("").toUpperCase();
+      return directoryTile(person.name, galleryLink([highlighted], person.name), cardCount(person.count), icon);
+    });
+  }
+  function cardCount(count) {
+    return count + (count === 1 ? " card" : " cards");
+  }
+  function showDirectory(tiles, title, message) {
+    $("collection-title").textContent = title;
+    $("card-toolbar").hidden = true;
+    results.hidden = true;
+    grid.replaceChildren();
+    directory.className = "creator-gallery";
+    directory.replaceChildren(...tiles);
+    directory.hidden = !tiles.length;
+    empty.hidden = Boolean(tiles.length);
+    empty.textContent = message;
   }
   function render() {
-    const matches = archive.arrange(rows, {
-      query: query.value, collection, creator: creatorFilter.value, cost: costFilter.value,
+    const scopedRows = creatorScope ? rows.filter(item => item.mine !== true && archive.sameCreator(item, creatorScope)) : rows;
+    const children = childFolders(creatorScope ? scopedRows.map(archive.folderPath) : folders);
+    const chooseSet = !direct && folder.length === 1 && (creatorScope || archive.inFolder(folder, [myCards])) && children.length > 0;
+    renderFolders(children, !creatorDirectory && !chooseSet && !direct);
+    if (creatorDirectory) {
+      showDirectory(creatorTiles(), highlighted, "No highlighted creators yet.");
+      return;
+    }
+    const available = direct ? scopedRows.filter(item => archive.folderPath(item).length === folder.length) : scopedRows;
+    if (chooseSet) {
+      const tiles = children.map(child => {
+        const path = [...folder, child];
+        const count = scopedRows.filter(item => archive.inFolder(archive.folderPath(item), path)).length;
+        return directoryTile(child, galleryLink(path, creatorScope), cardCount(count));
+      });
+      const unfiled = scopedRows.filter(item => archive.folderPath(item).length === folder.length && archive.inFolder(archive.folderPath(item), folder)).length;
+      if (unfiled) tiles.push(directoryTile("Unfiled cards", galleryLink(folder, creatorScope, "unfiled"), cardCount(unfiled)));
+      showDirectory(tiles, creatorScope || myCards, "");
+      return;
+    }
+    directory.hidden = true;
+    $("card-toolbar").hidden = false;
+    results.hidden = false;
+    const matches = archive.arrange(available, {
+      query: query.value, collection, creator: creatorScope || creatorFilter.value, cost: costFilter.value,
       ability: abilityFilter.value, folder, order: order.value,
     });
-    const filtered = Boolean(query.value.trim() || collection || creatorFilter.value || costFilter.value || abilityFilter.value.trim());
-    $("count").textContent = matches.length + (matches.length === 1 ? " card" : " cards");
-    $("collection-title").textContent = folder.length > 1 ? folder.at(-1) : creatorFilter.value ? creatorFilter.value : folder.at(-1) || collection || "Explore cards";
-    $("clear").hidden = !filtered;
+    const filtered = Boolean(query.value.trim() || collection || (!creatorScope && creatorFilter.value) || costFilter.value || abilityFilter.value.trim());
+    $("count").textContent = cardCount(matches.length);
+    $("collection-title").textContent = direct ? "Unfiled cards" : folder.length > 1 ? folder.at(-1) : creatorScope || folder.at(-1) || collection || "Explore cards";
+    clear.hidden = !filtered;
     empty.hidden = Boolean(matches.length);
     empty.textContent = filtered ? "No cards match those filters." : folder.length ? "No cards in this folder yet." : "No cards have been published yet.";
     grid.replaceChildren(...matches.map(makeCard));
-    renderFolders();
   }
   function showOptional(id, content) {
     const el = $(id);
@@ -164,11 +241,12 @@
     const parts = [];
     const path = archive.folderPath(item);
     const locationLink = element("a", "meta-chip creator-link", path.join(" › "));
-    locationLink.href = filterLink("folder", path.join(" > "));
+    locationLink.href = galleryLink(path, item.mine === true ? "" : archive.creatorName(item),
+      path.length === 1 ? "unfiled" : "");
     parts.push(locationLink);
     if (item.creator) {
       const credit = element("a", "meta-chip creator-link", "Created by " + item.creator);
-      credit.href = filterLink("creator", item.creator);
+      credit.href = item.mine === true ? galleryLink([myCards]) : galleryLink([highlighted], item.creator);
       parts.push(credit);
       const link = archive.safeLink(item.creator_url);
       if (link) {
@@ -194,10 +272,10 @@
     else if (dialog.open) dialog.close();
   }
 
-  $("clear").addEventListener("click", () => {
+  clear.addEventListener("click", () => {
     query.value = "";
     collection = "";
-    creatorFilter.value = "";
+    if (!creatorScope) creatorFilter.value = "";
     costFilter.value = "";
     abilityFilter.value = "";
     updateFilters();
@@ -219,16 +297,19 @@
     } catch { $("copy-status").textContent = "Copy the link from your browser’s address bar."; }
   });
 
-  Promise.allSettled([archive.list(), archive.readStarters(), archive.listFolders()]).then(([live, starters, savedFolders]) => {
+  Promise.allSettled([
+    archive.list(), archive.readStarters(), archive.listFolders(), creatorDirectory ? archive.listProfiles() : [],
+  ]).then(([live, starters, savedFolders, savedProfiles]) => {
     const starterCards = starters.status === "fulfilled" ? starters.value : [];
     rows = archive.mergeCards(live.status === "fulfilled" ? live.value : [], starterCards);
+    profiles = savedProfiles.status === "fulfilled" ? savedProfiles.value : [];
     const roots = [{ mine: true }, { mine: false }];
     folders = [...roots, ...(savedFolders.status === "fulfilled" ? savedFolders.value : []), ...rows].map(archive.folderPath);
     fillFilters();
     readFilters();
     render();
     syncDetails();
-    if (live.status === "rejected") {
+    if (live.status === "rejected" && !creatorDirectory) {
       if (starterCards.length) {
         $("count").textContent += " · Live cards temporarily unavailable";
         return;

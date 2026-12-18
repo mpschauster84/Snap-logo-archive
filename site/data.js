@@ -16,6 +16,8 @@
   const folderParts = value => String(value || "").split(">").map(part => part.trim()).filter(Boolean);
   const folderKey = part => part.normalize("NFC").toLowerCase();
   const sectionName = mine => mine === true ? "My Cards" : "Highlighted Creators";
+  const creatorName = item => item.creator || "Uncredited";
+  const sameCreator = (item, name) => folderKey(creatorName(item)) === folderKey(name);
   function folderPath(item) {
     return [sectionName(item.mine), ...folderParts(item.collection)];
   }
@@ -27,7 +29,7 @@
     const abilities = searchTerms(ability);
     return items.filter(item => {
       if (collection && item.collection !== collection) return false;
-      if (creator && (item.creator || "Uncredited") !== creator) return false;
+      if (creator && !sameCreator(item, creator)) return false;
       if (cost && String(item.cost ?? "") !== cost) return false;
       if (folder.length && !inFolder(folderPath(item), folder)) return false;
       const abilityText = normalized(item.ability);
@@ -152,7 +154,8 @@
   }
   window.archive = {
     online, arrange, mergeCards, safeLink, imageUrl, downloadUrl, prepareImage, titleFromFilename,
-    folderParts, folderKey, folderPath, inFolder, sectionName, list, listFolders, listProfiles, saveProfile, addFolder,
+    folderParts, folderKey, folderPath, inFolder, sectionName, creatorName, sameCreator,
+    list, listFolders, listProfiles, saveProfile, addFolder,
     readStarters, save, remove, beginSession, endSession, isOwner, hasSession: () => signedIn,
   };
 })();
