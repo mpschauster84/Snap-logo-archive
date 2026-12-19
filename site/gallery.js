@@ -25,6 +25,7 @@
   let folders = [];
   let profiles = [];
   let collection = folder.length ? "" : params.get("collection") || "";
+  let galleryUrl;
 
   function element(tag, className, content) {
     const el = document.createElement(tag);
@@ -60,10 +61,7 @@
     arrow.setAttribute("aria-hidden", "true");
     caption.append(descriptions, arrow);
     card.append(image, caption);
-    card.addEventListener("click", () => {
-      history.replaceState(null, "", "#card-" + item.id);
-      openDetails(item);
-    });
+    card.addEventListener("click", () => openDetails(item));
     return card;
   }
   function addOptions(select, values, placeholder) {
@@ -263,7 +261,12 @@
     download.href = archive.downloadUrl(item);
     download.download = item.original_name || item.name + ".png";
     $("copy-status").textContent = "";
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      galleryUrl = new URL(location.href);
+      if (galleryUrl.hash.startsWith("#card-")) galleryUrl.hash = "";
+      dialog.showModal();
+      history.replaceState(null, "", archive.cardUrl(item));
+    }
   }
   function syncDetails() {
     const id = location.hash.startsWith("#card-") ? location.hash.slice(6) : "";
@@ -288,7 +291,8 @@
   order.addEventListener("change", updateFilters);
   window.addEventListener("hashchange", syncDetails);
   dialog.addEventListener("close", () => {
-    if (location.hash.startsWith("#card-")) history.replaceState(null, "", location.pathname + location.search);
+    if (galleryUrl) history.replaceState(null, "", galleryUrl);
+    galleryUrl = undefined;
   });
   $("copy").addEventListener("click", async () => {
     try {

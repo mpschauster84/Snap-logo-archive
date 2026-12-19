@@ -20,6 +20,8 @@ The homepage features one automatically selected card per day and links to My Ca
 
 The full card search is at `/gallery.html`. Visitors can combine general search with Creator, Cost, and Ability filters, either across all cards or inside a folder. The Cost and Ability filters use the information entered in the studio. Existing links to cards on the homepage redirect to the new gallery page.
 
+Opening a card and selecting **Copy link** gives a direct `/card/<id>` URL. The card page includes Open Graph metadata so services such as Discord can use the title, description, and card image in a link preview.
+
 The studio takes PNG, JPG, WebP, GIF, and AVIF files up to 12 MB. It uses filenames as starting titles and lists any files that need to be retried. The gallery uses smaller transparent WebP previews for browsing and keeps folders, card details, and original images in Netlify Blobs across site-code deployments.
 
 ## Contents

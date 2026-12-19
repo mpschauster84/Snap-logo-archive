@@ -15,9 +15,7 @@
   const dailyFeature = card => {
     const anchor = document.createElement("a");
     anchor.className = "daily-feature";
-    const url = new URL("./gallery.html", location.href);
-    url.hash = "card-" + card.id;
-    anchor.href = url.href;
+    anchor.href = archive.cardUrl(card);
     const visual = document.createElement("span");
     visual.className = "image-well tile-image";
     visual.append(image(card));

@@ -116,10 +116,11 @@
     return response.json();
   }
   function imageUrl(item, thumbnail = false) {
-    if (item.asset) return (thumbnail && item.thumbnail) || item.asset;
+    if (item.asset) return new URL((thumbnail && item.thumbnail) || item.asset, location.origin).href;
     return "/api/media/" + ((thumbnail && item.thumbnail_path) || item.image_path);
   }
   function downloadUrl(item) { return imageUrl(item) + "?download=1"; }
+  function cardUrl(item) { return new URL("/card/" + encodeURIComponent(item.id), location.origin).href; }
   function base64(buffer) {
     let text = "";
     for (const byte of new Uint8Array(buffer)) text += String.fromCharCode(byte);
@@ -153,7 +154,7 @@
     return true;
   }
   window.archive = {
-    online, arrange, mergeCards, safeLink, imageUrl, downloadUrl, prepareImage, titleFromFilename,
+    online, arrange, mergeCards, safeLink, imageUrl, downloadUrl, cardUrl, prepareImage, titleFromFilename,
     folderParts, folderKey, folderPath, inFolder, sectionName, creatorName, sameCreator,
     list, listFolders, listProfiles, saveProfile, addFolder,
     readStarters, save, remove, beginSession, endSession, isOwner, hasSession: () => signedIn,

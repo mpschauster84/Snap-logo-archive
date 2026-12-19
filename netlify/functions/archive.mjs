@@ -1,5 +1,7 @@
 import { getStore } from '@netlify/blobs';
 import { createHash, createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
+import starterCards from '../../site/assets/cards/index.json' with { type: 'json' };
+import { renderCardPage } from '../lib/card-page.mjs';
 
 const MAX_IMAGE = 12 * 1024 * 1024;
 const CHUNK_SIZE = 2 * 1024 * 1024;
@@ -223,6 +225,21 @@ async function media(request, path) {
 }
 export default async function handler(request) {
   const url = new URL(request.url);
+  if (url.pathname.startsWith('/card/')) {
+    if (!['GET', 'HEAD'].includes(request.method)) {
+      return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+    }
+    const id = url.pathname.slice('/card/'.length).replace(/\/$/, '');
+    if (!idPattern.test(id)) return renderCardPage(request, null, 404);
+    try {
+      const { data } = await readList('catalog');
+      const item = data.find(card => card.id === id) || starterCards.find(card => card.id === id);
+      return item ? renderCardPage(request, item) : renderCardPage(request, null, 404);
+    } catch (error) {
+      console.error(error);
+      return renderCardPage(request, null, 503);
+    }
+  }
   const path = url.pathname.replace(/^\/api/, '');
   try {
     if (!['GET', 'HEAD'].includes(request.method)) sameOrigin(request);
@@ -273,4 +290,4 @@ export default async function handler(request) {
     return json({ error: 'The card gallery could not complete the request. Reload to check before trying again.' }, 500);
   }
 }
-export const config = { path: '/api/*' };
+export const config = { path: ['/api/*', '/card/:id'] };

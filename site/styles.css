@@ -147,6 +147,11 @@ dialog::backdrop { background: #02050bd9; backdrop-filter: blur(9px); }
 .detail-kicker { margin: 0 0 8px; color: var(--blue); font: 600 .7rem var(--mono); letter-spacing: .1em; text-transform: uppercase; }
 .detail-title-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
 .detail-body h2, .panel h2 { margin: 0; font: 800 2.4rem/.95 var(--display); letter-spacing: .02em; text-transform: uppercase; }
+.shared-card { max-width: 920px; }
+.shared-card h1 { margin: 0; overflow-wrap: anywhere; font: 800 clamp(2.4rem, 4vw, 3.6rem)/.95 var(--display); text-transform: uppercase; }
+.shared-card .detail-well { border-radius: 6px; }
+.shared-card .detail-well img { max-height: min(55vw, 62vh); }
+.shared-card .detail-body { padding-inline: 0; }
 .stats { flex: 0 0 auto; margin: 0; color: var(--gold); font: 700 .68rem var(--mono); letter-spacing: .08em; }
 .ability { max-width: 700px; margin: 20px 0 0; color: #e3e9f2; font-size: 1rem; line-height: 1.6; }
 .detail-meta { display: flex; flex-wrap: wrap; gap: 7px; margin: 18px 0 0; }
